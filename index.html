@@ -54,7 +54,7 @@ button,select,input{font:inherit;color:inherit}
 .fmt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fmtb{display:flex;align-items:center;gap:12px;border:2px solid var(--line);background:var(--card2);border-radius:14px;padding:12px;cursor:pointer;text-align:left;min-height:64px}
 .fmtb[aria-pressed=true]{border-color:var(--ok);background:#1d2418}
-.fmtb i{flex:none;display:block;border:2px solid currentColor;border-radius:4px;color:var(--mute)}
+.fmtb i{flex:none;display:block;margin-inline:3px;border:2px solid currentColor;border-radius:4px;color:var(--mute)}
 .fmtb[aria-pressed=true] i{color:var(--ok)}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
 .field{display:flex;flex-direction:column;gap:6px}
@@ -72,6 +72,7 @@ button,select,input{font:inherit;color:inherit}
 
 .stage{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:4/5;display:grid;place-items:center;border:1px solid var(--line)}
 .stage.tall{aspect-ratio:9/16;max-height:82vh;margin-inline:auto}
+.stage.wide{aspect-ratio:16/9}
 .stage canvas{width:100%;height:100%;display:block}
 .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mute)}
 .empty svg{width:min(78%,340px);height:auto;margin-bottom:10px}
@@ -202,8 +203,8 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;color:var(--m
 
 <footer id="footer"></footer>
 
-<script src="config.js?v=7"></script>
-<script src="i18n.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="i18n.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

@@ -94,7 +94,14 @@ $('modes').addEventListener('click', e => { const b = e.target.closest('.mode');
   $('exBox').hidden = mode !== 'gym'; $('howGym').hidden = mode !== 'gym'; $('howRun').hidden = mode !== 'run'; });
 $('fmtChips').addEventListener('click', e => { const b = e.target.closest('.fmtb'); if (!b || exporting) return; fmt = b.dataset.f;
   for (const c of $('fmtChips').children) c.setAttribute('aria-pressed', c === b); setCanvas(); if (A) { layout(); draw(video.currentTime); } });
-function setCanvas() { cv.width = 1080; cv.height = fmt === '916' ? 1920 : 1350; $('stage').classList.toggle('tall', fmt === '916'); }
+// physical size of each report shape; drawing happens on a logical canvas at least 1350 tall, scaled down when needed
+const FMTS = { '45': [1080, 1350, '4/5', '4x5'], '916': [1080, 1920, '9/16', '9x16'], '11': [1080, 1080, '1/1', '1x1'], '169': [1920, 1080, '16/9', '16x9'] };
+let LW = 1080, LH = 1350, KS = 1;
+function setCanvas() {
+  const [w, h, ar] = FMTS[fmt]; cv.width = w; cv.height = h; KS = Math.min(1, h / 1350); LW = w / KS; LH = h / KS;
+  const st = $('stage'); st.style.aspectRatio = ar; st.classList.toggle('tall', fmt === '916'); st.classList.toggle('wide', fmt === '169');
+  $('bigPlay').style.left = ((LW - PANEL) / 2 / LW * 100).toFixed(1) + '%';
+}
 
 function pickFile(f) {
   if (!f || !(f.type || '').startsWith('video')) { status(t('eNotVideo')); return; }
@@ -359,7 +366,7 @@ const scol = s => s >= 90 ? C.ok : s >= 75 ? C.yel : C.bad;
 const ccol = v => v >= .8 ? C.ok : C.bad;
 let L = null;
 function layout() {
-  const W = cv.width, H = cv.height, { vw, vh } = A;
+  const W = LW, H = LH, { vw, vh } = A;
   if (A.kind === 'gym') {
     const s = Math.max(W / vw, H / vh), cx = (A.box[0] + A.box[2]) / 2, cy = (A.box[1] + A.box[3]) / 2;
     L = { s, ox: Math.min(0, Math.max(W - vw * s, (W - PANEL) / 2 - cx * s)), oy: Math.min(0, Math.max(H - vh * s, H / 2 - cy * s)) };
@@ -368,26 +375,26 @@ function layout() {
     L = { s, oy: Math.min(0, Math.max(H - vh * s, .46 * H - A.hipY * s)) };
   }
 }
-const oxAt = f => A.kind === 'gym' ? L.ox : Math.min(0, Math.max(cv.width - A.vw * L.s, (cv.width - PANEL) / 2 - interp(A.camX, f) * L.s));
+const oxAt = f => A.kind === 'gym' ? L.ox : Math.min(0, Math.max(LW - A.vw * L.s, (LW - PANEL) / 2 - interp(A.camX, f) * L.s));
 const tp = (p, f) => [p[0] * L.s + oxAt(f), p[1] * L.s + L.oy];
 function interp(arr, f) { const i = Math.max(0, Math.min(A.n - 1, Math.floor(f))), j = Math.min(A.n - 1, i + 1), t = Math.max(0, Math.min(1, f - i)), a = arr[i], b = arr[j];
   return Array.isArray(a) ? [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] : a + (b - a) * t; }
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 function txt(s, x, y, size, o = {}) { ctx.font = `${o.w || 400} ${size}px ${o.f || FONT}`; ctx.fillStyle = o.c || C.w; ctx.textAlign = o.a || 'left'; ctx.fillText(s, x, y); return ctx.measureText(s).width; }
 function pill(label, x, y, col, size = 24) { ctx.font = `600 ${size}px ${FONT}`; const w = ctx.measureText(label).width + 22;
-  x = Math.max(6, Math.min(cv.width - PANEL - w - 6, x)); rr(x, y - size, w, size + 10, (size + 10) / 2); ctx.fillStyle = 'rgba(12,13,16,.82)'; ctx.fill();
+  x = Math.max(6, Math.min(LW - PANEL - w - 6, x)); rr(x, y - size, w, size + 10, (size + 10) / 2); ctx.fillStyle = 'rgba(12,13,16,.82)'; ctx.fill();
   ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); txt(label, x + 11, y + 1, size, { w: 600, c: col }); }
 function segm(pts, col, w) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p));
   ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = w + 5; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
 function dot(p) { ctx.beginPath(); ctx.arc(p[0], p[1], 9, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#0c0d10'; ctx.stroke(); }
 function wrap(s, maxW, size) { ctx.font = `600 ${size}px ${FONT}`; const out = []; let line = '';
   for (const wd of s.split(' ')) { const t = line ? line + ' ' + wd : wd; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = wd; } else line = t; } if (line) out.push(line); return out; }
-function watermark() { const H = cv.height; ctx.font = `600 22px ${FONT}`; const s = `Form Check · ${CFG.handle}`, w = ctx.measureText(s).width + 28;
+function watermark() { const H = LH; ctx.font = `600 22px ${FONT}`; const s = `Form Check · ${CFG.handle}`, w = ctx.measureText(s).width + 28;
   rr(20, H - 70, w, 44, 12); ctx.fillStyle = 'rgba(12,13,16,.72)'; ctx.fill(); txt(s, 34, H - 41, 22, { w: 600 }); }
-function tipBox(lines, label) { const W = cv.width, H = cv.height, x0 = W - PANEL + 20, pw = PANEL - 40, ty = H - 172;
+function tipBox(lines, label) { const W = LW, H = LH, x0 = W - PANEL + 20, pw = PANEL - 40, ty = H - 172;
   rr(x0, ty, pw, 152, 12); ctx.fillStyle = 'rgba(255,210,77,.14)'; ctx.fill(); txt(label, x0 + 14, ty + 30, 17, { w: 600, c: C.yel });
   lines.slice(0, 4).forEach((ln, j) => txt(ln, x0 + 14, ty + 60 + j * 26, 19, { w: 600 })); }
-function panelBg() { ctx.fillStyle = 'rgba(14,15,20,.86)'; ctx.fillRect(cv.width - PANEL, 0, PANEL, cv.height); }
+function panelBg() { ctx.fillStyle = 'rgba(14,15,20,.86)'; ctx.fillRect(LW - PANEL, 0, PANEL, LH); }
 function scoreCard(label, score, x0, pw, y) { rr(x0, y, pw, 124, 12); ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fill();
   txt(label, x0 + 16, y + 30, 17, { w: 600, c: C.g });
   if (score == null) txt('--', x0 + 16, y + 110, 80, { f: 'Anton,Impact', c: C.g });
@@ -395,7 +402,7 @@ function scoreCard(label, score, x0, pw, y) { rr(x0, y, pw, 124, 12); ctx.fillSt
 
 /* --- gym frame --- */
 function drawGym(tm) {
-  const W = cv.width, H = cv.height, f = Math.max(0, Math.min(A.n - 1, (tm - A.t0) * A.FPS)), cfg = A.cfg;
+  const W = LW, H = LH, f = Math.max(0, Math.min(A.n - 1, (tm - A.t0) * A.FPS)), cfg = A.cfg;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.drawImage(video, L.ox, L.oy, A.vw * L.s, A.vh * L.s);
   let cur = null, last = null; A.reps.forEach((r, i) => { if (r.a <= f && f <= r.z) cur = i; if (r.z < f) last = i; });
   let main = C.w, post = C.w;
@@ -449,7 +456,7 @@ function drawGym(tm) {
 
 /* --- running frame --- */
 function drawRun(tm, view) {
-  const W = cv.width, H = cv.height, f = Math.max(0, Math.min(A.n - 1, (tm - A.t0) * A.FPS)), ox = oxAt(f);
+  const W = LW, H = LH, f = Math.max(0, Math.min(A.n - 1, (tm - A.t0) * A.FPS)), ox = oxAt(f);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.drawImage(video, ox, L.oy, A.vw * L.s, A.vh * L.s);
   const N = A.NEAR, F = A.FAR, J = {}, Q = {};
   for (const k of ['sh', 'elbow', 'wrist', 'hip', 'knee', 'ankle', 'heel', 'toe']) { J[k] = tp(interp(A.P[k + N], f), f); Q[k] = tp(interp(A.P[k + F], f), f); }
@@ -511,7 +518,7 @@ function drawRun(tm, view) {
 
 /* --- end card --- */
 function drawEnd(p) {
-  const W = cv.width, H = cv.height;
+  const W = LW, H = LH;
   ctx.fillStyle = `rgba(12,13,16,${Math.min(1, p * 3) * .92})`; ctx.fillRect(0, 0, W, H);
   const a = Math.min(1, p * 3); ctx.globalAlpha = a;
   const sc = A.total, label = (A.kind === 'run' ? 'RUNNING FORM' : A.cfg.name.toUpperCase()) + ' ' + t('endScore');
@@ -526,7 +533,7 @@ function drawEnd(p) {
 
 /* ================= playback / export ================= */
 const view = { phase: 'idle', freeze: null, endP: 0 };
-function draw(tm) { if (!A) return; if (A.kind === 'gym') drawGym(tm); else drawRun(tm, view); if (view.phase === 'end') drawEnd(view.endP); }
+function draw(tm) { if (!A) return; ctx.setTransform(KS, 0, 0, KS, 0, 0); if (A.kind === 'gym') drawGym(tm); else drawRun(tm, view); if (view.phase === 'end') drawEnd(view.endP); }
 let running = false, stopReq = false, paused = false, exporting = false;
 function loop() { if (!running) return; draw(video.currentTime); requestAnimationFrame(loop); }
 const frame = () => new Promise(r => requestAnimationFrame(r));
@@ -592,7 +599,7 @@ async function makeVideo() {
     await sequence(); await sleep(200); rec.stop(); await stopped;
     const ext = (rec.mimeType || mime).includes('mp4') ? 'mp4' : 'webm';
     lastBlob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' }); lastFmt = fmt;
-    lastName = `form-check-${A.kind === 'run' ? 'running' : exKey}-${A.total}-${fmt === '916' ? '9x16' : '4x5'}.${ext}`;
+    lastName = `form-check-${A.kind === 'run' ? 'running' : exKey}-${A.total}-${FMTS[fmt][3]}.${ext}`;
     $('recTxt').textContent = t('ready', { mb: (lastBlob.size / 1e6).toFixed(1), ext: ext.toUpperCase() }) + (ext === 'webm' ? ' · ' + t('webm') : '');
     $('recFill').style.width = '100%'; setTimeout(() => { if (!exporting) $('rec').hidden = true; }, 5000);
     $('shareBtn').hidden = !(navigator.canShare && navigator.canShare({ files: [new File([lastBlob], lastName, { type: lastBlob.type })] }));
