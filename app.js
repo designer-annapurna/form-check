@@ -150,8 +150,14 @@ const dist = (p, q) => { let d = 0; for (const j of KEYJ) d += Math.hypot(p[j].x
 async function prepVideo() {
   if (video.readyState < 1) await once(video, 'loadedmetadata');
   try { await video.play(); video.pause(); } catch (e) { }
-  if (!video.videoWidth) throw new Error('Ye video browser me nahi khul rahi. MP4 (H.264) me record karke try karo.');
+  if (!video.videoWidth) throw new Error(HEVC_MSG);
+  // some browsers open 10-bit / HEVC video but hand back black frames
+  await seek(Math.min(video.duration / 2, 1));
+  const c = document.createElement('canvas'); c.width = 64; c.height = 36; const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(video, 0, 0, 64, 36); const d = g.getImageData(0, 0, 64, 36).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+  if (sum / (d.length / 4) / 3 < 4) throw new Error(HEVC_MSG);
 }
+const HEVC_MSG = 'Ye browser is video ko padh nahi pa raha (aksar 4K/HEVC/10-bit video ke saath hota hai). Camera me H.264 aur 1080p chuno, ya video ko 1080p MP4 me export karke daalo.';
 
 /* Gym: fixed square around the lifter, VIDEO mode */
 async function trackGym(FPS) {
@@ -164,12 +170,12 @@ async function trackGym(FPS) {
   const cx = (median(boxes.map(b => b[0])) + median(boxes.map(b => b[2]))) / 2, cy = (median(boxes.map(b => b[1])) + median(boxes.map(b => b[3]))) / 2;
   const side = Math.min(side0, Math.max(...boxes.map(b => Math.max(b[2] - b[0], b[3] - b[1]))) * 1.45);
   const roi = { x: cx - side / 2, y: cy - side / 2, side };
-  const raw = []; let prev = null; const t0 = performance.now();
+  const raw = []; let prev = null, miss = 0; const t0 = performance.now();
   for (let i = 0; i < n; i++) {
     await seek(Math.min(dur - .01, i / FPS));
     const ps = detectIn(roi); let pick = null;
-    if (ps.length) { if (!prev) pick = biggest(ps); else { pick = ps.reduce((a, b) => dist(b, prev) < dist(a, prev) ? b : a); if (dist(pick, prev) > side * .2) pick = null; } }
-    if (pick) prev = pick; raw.push(pick);
+    if (ps.length) { if (!prev) pick = biggest(ps); else { pick = ps.reduce((a, b) => dist(b, prev) < dist(a, prev) ? b : a); if (dist(pick, prev) > side * .2 && miss < 8) pick = null; } }
+    if (pick) { prev = pick; miss = 0; } else miss++; raw.push(pick);
     if (i % 3 === 0) { status(`Body track ho rahi hai… ${i + 1}/${n}${eta(t0, i, n)}`, .08 + .84 * i / n); await sleep(0); }
   }
   return { raw, vw, vh, dur, n, FPS, t0: 0 };
@@ -228,7 +234,7 @@ const SIDES = { L: { sh: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27,
 /* ================= gym analysis ================= */
 function analyzeGym(T, hcm) {
   const cfg = EX[exKey], { raw, n, FPS } = T;
-  if (raw.filter(Boolean).length < n * .4) throw new Error('Video ke zyada hisse me body saaf nahi dikhi. Side se, poori body frame me rakhkar shoot karo.');
+  if (raw.filter(Boolean).length < n * .4) throw new Error('Is video me ek jagah exercise karti body nahi mili. Running video hai to upar RUNNING chuno. Gym video hai to side se, poori body frame me rakhkar shoot karo.');
   let vl = 0, vr = 0; for (const p of raw) if (p) { for (const k of Object.values(SIDES.L)) vl += p[k].v; for (const k of Object.values(SIDES.R)) vr += p[k].v; }
   const I = vl >= vr ? SIDES.L : SIDES.R;
   const P = cleanTracks(T, { ...I, nose: 0 }, 1);
@@ -249,7 +255,7 @@ function analyzeGym(T, hcm) {
   const pos = M.map(p => ((p[0] - mx) * ux + (p[1] - my) * uy) * cmpx);
   const vel = avgN(pos.map((v, i) => (pos[Math.min(n - 1, i + 1)] - pos[Math.max(0, i - 1)]) / ((Math.min(n - 1, i + 1) - Math.max(0, i - 1)) / FPS) / 100), 1);
   const Ang = S[cfg.prim], lo5 = pct(Ang, .05), hi95 = pct(Ang, .95), rg = hi95 - lo5;
-  if (rg < 20) throw new Error(`Reps nahi mile. Check karo ki sahi exercise chuni hai aur camera side se hai.`);
+  if (rg < 20) throw new Error(`Reps nahi mile. Check karo ki sahi exercise chuni hai aur camera side se hai. Running video hai to upar RUNNING chuno.`);
   const lo = lo5 + .4 * rg, hi = hi95 - .4 * rg, bots = []; let st = 'ext', mi = 0;
   for (let i = 0; i < n; i++) { if (st === 'ext' && Ang[i] < lo) { st = 'con'; mi = i; } if (st === 'con') { if (Ang[i] < Ang[mi]) mi = i; if (Ang[i] > hi) { bots.push(mi); st = 'ext'; } } }
   if (st === 'con' && Ang[n - 1] - Ang[mi] > .25 * rg) bots.push(mi);
@@ -296,7 +302,7 @@ function analyzeRun(T, hcm) {
   const dirx = Math.sign(HIP[n - 1][0] - HIP[0][0]) || 1;
   const hv = HIP.map((p, i) => (HIP[Math.min(n - 1, i + 1)][0] - HIP[Math.max(0, i - 1)][0]) / ((Math.min(n - 1, i + 1) - Math.max(0, i - 1)) / FPS) * cmpx / 100 * dirx);
   const speed = median(hv);
-  if (!(speed > .8)) throw new Error('Runner frame me aage badhta nahi dikha. Camera fixed rakho aur uske saamne se daudte hue nikal jao.');
+  if (!(speed > .8)) throw new Error('Runner frame me aage badhta nahi dikha. Gym video hai to upar GYM chuno. Running ke liye camera fixed rakho aur uske saamne se daudte hue nikal jao.');
   const knee = {}, elbow = {};
   for (const s of 'LR') { knee[s] = avgN(P['hip' + s].map((_, i) => ang(P['hip' + s][i], P['knee' + s][i], P['ankle' + s][i])), 2); elbow[s] = avgN(P['sh' + s].map((_, i) => ang(P['sh' + s][i], P['elbow' + s][i], P['wrist' + s][i])), 2); }
   const lean = avgN(SH.map((p, i) => Math.atan2((p[0] - HIP[i][0]) * dirx, HIP[i][1] - p[1]) * 180 / Math.PI), 3);
@@ -627,6 +633,7 @@ $('goBtn').addEventListener('click', async () => {
     status('Body tracker load ho raha hai (pehli baar ~20 MB)…', .02);
     await loadTracker(); await prepVideo();
     const T = mode === 'run' ? await trackRun(60) : await trackGym(15);
+    if (location.hash === '#debug') window.__T = T;
     status('Numbers nikal rahe hain…', .95);
     A = mode === 'run' ? analyzeRun(T, hcm) : analyzeGym(T, hcm);
     if (location.hash === '#debug') window.__A = A;
