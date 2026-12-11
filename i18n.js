@@ -197,3 +197,74 @@ window.FC_I18N = {
       good: ['Arms are relaxed and near 90°.', 'हाथ ढीले हैं और 90° के पास हैं।', 'Haath relaxed aur 90° ke paas hain.'] }
   }
 };
+
+// Aasaan report: har check ka chhota naam (s), matlab (what), aur sahi range (goal) — [en, hi, hl]
+(function () {
+  const le = v => [v + ' or less', v + ' या कम', v + ' ya kam'], ge = v => [v + ' or more', v + ' या ज़्यादा', v + ' ya zyada'], eq = v => [v, v, v];
+  window.FC_I18N.meta = {
+    same: { s: ['Same depth each rep', 'हर रेप बराबर गहराई', 'Har rep same depth'], what: ['Do all your reps go equally deep?', 'क्या सारे रेप्स बराबर गहराई तक गए?', 'Kya saare reps barabar gehraai tak gaye?'], goal: ['Within 7° of your best rep', 'सबसे अच्छे रेप से 7° के अंदर', 'Best rep se 7° ke andar'] },
+    slow: { s: ['Slow lowering', 'धीरे नीचे आना', 'Dheere neeche aana'], what: ['Seconds you take on the way down.', 'नीचे आने में कितने सेकंड लगे।', 'Neeche aane me kitne second lage.'], goal: ge('{m} sec') },
+    bounce: { s: ['No bounce', 'बाउंस नहीं', 'Bounce nahi'], what: ['A short pause at the turn instead of bouncing.', 'मोड़ पर उछलने के बजाय एक पल रुकना।', 'Turn par uchhalne ki jagah ek pal rukna.'], goal: ge('0.2 sec') },
+    smooth: { s: ['Smooth push', 'स्मूद ऊपर जाना', 'Smooth upar jaana'], what: ['Going up in one go, without stopping.', 'बिना रुके एक बार में ऊपर जाना।', 'Bina ruke ek baar me upar jaana.'], goal: ['No stop, under 2.5 sec', 'बिना रुके, 2.5 सेकंड से कम', 'Bina ruke, 2.5 sec se kam'] },
+    hack_depth: { s: ['Depth', 'गहराई', 'Gehraai (depth)'], what: ['Knee angle at the bottom. Smaller angle = deeper.', 'नीचे घुटने का कोण। कम कोण = ज़्यादा गहराई।', 'Neeche knee ka angle. Kam angle = zyada gehraai.'], goal: le('95°') },
+    hack_top: { s: ['Stand tall at top', 'ऊपर सीधे खड़े', 'Upar seedhe khade'], what: ['Knee angle at the top. Bigger angle = straighter legs.', 'ऊपर घुटने का कोण। ज़्यादा कोण = ज़्यादा सीधे पैर।', 'Upar knee ka angle. Zyada angle = zyada seedhe pair.'], goal: ge('155°') },
+    hack_back: { s: ['Back on pad', 'पीठ पैड पर', 'Kamar pad par'], what: ['How much your back angle moves in a rep.', 'रेप में पीठ का कोण कितना हिला।', 'Rep me kamar ka angle kitna hila.'], goal: le('12°') },
+    hack_heel: { s: ['Heels down', 'एड़ी नीचे', 'Edi neeche'], what: ['How much your heel lifts.', 'एड़ी कितनी उठी।', 'Edi kitni uthi.'], goal: le('3 cm') },
+    sq_depth: { s: ['Depth', 'गहराई', 'Gehraai (depth)'], what: ['Knee angle at the bottom. Smaller angle = deeper.', 'नीचे घुटने का कोण। कम कोण = ज़्यादा गहराई।', 'Neeche knee ka angle. Kam angle = zyada gehraai.'], goal: le('100°') },
+    sq_top: { s: ['Stand tall at top', 'ऊपर सीधे खड़े', 'Upar seedhe khade'], what: ['Knee angle at the top. Bigger angle = straighter legs.', 'ऊपर घुटने का कोण। ज़्यादा कोण = ज़्यादा सीधे पैर।', 'Upar knee ka angle. Zyada angle = zyada seedhe pair.'], goal: ge('160°') },
+    sq_chest: { s: ['Chest up', 'छाती ऊपर', 'Chhati upar'], what: ['How far your body leans forward at the bottom.', 'नीचे बॉडी कितनी आगे झुकी।', 'Neeche body kitni aage jhuki.'], goal: le('45°') },
+    sq_heel: { s: ['Heels down', 'एड़ी नीचे', 'Edi neeche'], what: ['How much your heel lifts.', 'एड़ी कितनी उठी।', 'Edi kitni uthi.'], goal: le('2 cm') },
+    lp_depth: { s: ['Depth', 'गहराई', 'Gehraai (depth)'], what: ['Knee angle at the bottom. Smaller angle = deeper.', 'नीचे घुटने का कोण। कम कोण = ज़्यादा गहराई।', 'Neeche knee ka angle. Kam angle = zyada gehraai.'], goal: le('90°') },
+    lp_soft: { s: ['Knees not locked', 'घुटने लॉक नहीं', 'Knee lock nahi'], what: ['Knee angle at the top: almost straight, not locked.', 'ऊपर घुटने का कोण: लगभग सीधा, लॉक नहीं।', 'Upar knee ka angle: lagbhag seedha, lock nahi.'], goal: eq('150°–175°') },
+    lp_hips: { s: ['Hips on seat', 'कूल्हे सीट पर', 'Hips seat par'], what: ['How much your back angle moves in a rep.', 'रेप में पीठ का कोण कितना हिला।', 'Rep me kamar ka angle kitna hila.'], goal: le('10°') },
+    lp_tempo: { s: ['Same speed each rep', 'हर रेप एक जैसी स्पीड', 'Har rep same speed'], what: ['How different each rep\'s speed is from your average.', 'हर रेप की स्पीड औसत से कितनी अलग है।', 'Har rep ki speed average se kitni alag hai.'], goal: le('25%') },
+    pu_depth: { s: ['Chest low', 'छाती नीचे', 'Chhati neeche'], what: ['Elbow angle at the bottom. Smaller angle = lower.', 'नीचे कोहनी का कोण। कम कोण = ज़्यादा नीचे।', 'Neeche elbow ka angle. Kam angle = zyada neeche.'], goal: le('90°') },
+    pu_top: { s: ['Arms straight at top', 'ऊपर हाथ सीधे', 'Upar haath seedhe'], what: ['Elbow angle at the top.', 'ऊपर कोहनी का कोण।', 'Upar elbow ka angle.'], goal: ge('160°') },
+    pu_line: { s: ['Straight body', 'सीधी बॉडी', 'Seedhi body'], what: ['Shoulder–hip–ankle line. 180° = perfectly straight.', 'कंधा–कूल्हा–टखना लाइन। 180° = बिल्कुल सीधी।', 'Kandha–hip–ankle line. 180° = bilkul seedhi.'], goal: ge('165°') },
+    pl_chin: { s: ['Chin over bar', 'ठुड्डी बार के ऊपर', 'Thoddi bar ke upar'], what: ['How high your chin gets above your hands.', 'ठुड्डी हाथों से कितनी ऊपर गई।', 'Thoddi haathon se kitni upar gayi.'], goal: ge('+3 cm') },
+    pl_hang: { s: ['Full hang', 'नीचे पूरा लटकना', 'Neeche poora latakna'], what: ['Elbow angle at the bottom. Bigger angle = straighter arms.', 'नीचे कोहनी का कोण। ज़्यादा कोण = ज़्यादा सीधे हाथ।', 'Neeche elbow ka angle. Zyada angle = zyada seedhe haath.'], goal: ge('160°') },
+    pl_swing: { s: ['No swinging', 'झूलना नहीं', 'Jhoolna nahi'], what: ['How much your hips swing forward and back.', 'कूल्हे आगे-पीछे कितना झूले।', 'Hips aage-peeche kitna jhoole.'], goal: le('8 cm') },
+    cu_top: { s: ['Full squeeze', 'ऊपर पूरा स्क्वीज़', 'Upar poora squeeze'], what: ['Elbow angle at the top. Smaller angle = fuller curl.', 'ऊपर कोहनी का कोण। कम कोण = पूरा कर्ल।', 'Upar elbow ka angle. Kam angle = poora curl.'], goal: le('50°') },
+    cu_bottom: { s: ['Full stretch', 'नीचे पूरा स्ट्रेच', 'Neeche poora stretch'], what: ['Elbow angle at the bottom. Bigger angle = straighter arm.', 'नीचे कोहनी का कोण। ज़्यादा कोण = ज़्यादा सीधा हाथ।', 'Neeche elbow ka angle. Zyada angle = zyada seedha haath.'], goal: ge('150°') },
+    cu_elbow: { s: ['Elbow still', 'कोहनी स्थिर', 'Elbow fix'], what: ['How much your elbow moves forward and back.', 'कोहनी आगे-पीछे कितनी हिली।', 'Elbow aage-peeche kitni hili.'], goal: le('5 cm') },
+    cu_swing: { s: ['No body swing', 'बॉडी नहीं हिली', 'Body nahi hili'], what: ['How much your body moves to help the lift.', 'वज़न उठाने में बॉडी कितनी हिली।', 'Weight uthane me body kitni hili.'], goal: le('8°') },
+    r_shin: { s: ['Shin upright', 'पिंडली सीधी', 'Shin seedhi'], what: ['Angle of your lower leg when the foot lands. 0° = straight up.', 'पैर लैंड होते समय निचले पैर का कोण। 0° = बिल्कुल सीधा।', 'Pair land hote waqt neeche wale pair ka angle. 0° = bilkul seedha.'], goal: le('7°') },
+    r_under: { s: ['Foot under body', 'पैर बॉडी के नीचे', 'Pair body ke neeche'], what: ['How far ahead of your hips the foot lands. Too far = braking.', 'पैर कूल्हों से कितना आगे लैंड हुआ। ज़्यादा आगे = ब्रेक लगना।', 'Pair hips se kitna aage land hua. Zyada aage = brake lagna.'], goal: le('15 cm') },
+    r_knee: { s: ['Soft knee', 'हल्का मुड़ा घुटना', 'Halka muda knee'], what: ['Knee angle when the foot lands. 180° = fully straight.', 'लैंड होते समय घुटने का कोण। 180° = पूरा सीधा।', 'Land hote waqt knee ka angle. 180° = poora seedha.'], goal: le('166°') },
+    r_contact: { s: ['Quick feet', 'तेज़ पैर', 'Quick feet'], what: ['How long each foot stays on the ground.', 'हर कदम पर पैर ज़मीन पर कितनी देर रहा।', 'Har kadam par pair zameen par kitni der raha.'], goal: le('300 ms') },
+    r_cad: { s: ['Steps per minute', 'प्रति मिनट कदम', 'Ek minute me kadam'], what: ['How many steps you take in one minute (cadence).', 'एक मिनट में आप कितने कदम लेते हैं (कैडेंस)।', 'Ek minute me aap kitne kadam lete ho (cadence).'], goal: ge('165') },
+    r_bounce: { s: ['Low bounce', 'कम उछाल', 'Kam uchhal'], what: ['How much your body goes up and down each step.', 'हर कदम पर बॉडी कितना ऊपर-नीचे होती है।', 'Har kadam par body kitna upar-neeche hoti hai.'], goal: le('9 cm') },
+    r_lean: { s: ['Slight forward lean', 'हल्का आगे झुकाव', 'Halka aage jhukav'], what: ['How much your body leans forward.', 'बॉडी कितनी आगे झुकी है।', 'Body kitni aage jhuki hai.'], goal: eq('2°–12°') },
+    r_arms: { s: ['Relaxed arms', 'ढीले हाथ', 'Dheele haath'], what: ['Elbow bend while running.', 'दौड़ते समय कोहनी का मोड़।', 'Daudte waqt elbow ka mod.'], goal: eq('70°–110°') }
+  };
+  const add = {
+    en: { vTop: 'Excellent form', vGood: 'Good form', vMid: 'Needs some work', vLow: 'Needs work', summary: '{v}. Most important fix: {fix}.',
+      ok: 'Right', mid: 'Almost', bad: 'Fix this', yours: 'Yours', goalL: 'Right range', means: 'What it means', how: 'How to fix', allChecks: 'Every check, explained',
+      passReps: '{k} of {n} reps right', passLand: '{k} of {n} landings right', weakRep: 'weakest: rep {i} ({v})', weakLand: 'weakest: landing {i} ({v})',
+      details: 'See rep-by-rep numbers', detailsRun: 'See landing-by-landing numbers', scoreOf: 'Score out of 100',
+      hPace: 'time for 1 km', hCad: 'steps in 1 minute', hStep: 'length of 1 step', hContact: 'foot on the ground', hBounce: 'up-down per step', hLean: 'body leans forward',
+      pRun: 'Run numbers', pLanding: 'Landing {n}', pChecks: '{n} form checks', pRep: 'Rep {n} numbers', pLandings: 'Landings (near foot)', pSpeed: 'Speed',
+      pPace: 'Pace', pCad: 'Steps / min', pStep: 'Step length', pContact: 'Foot on ground', pBounce: 'Bounce', pLean: 'Body lean',
+      pShin: 'Shin angle', pAhead: 'Foot ahead of hips', pKneeL: 'Knee at landing', pStrike: 'Foot lands on', pBend: 'Bend at turn', pOpen: 'Open at end', pDownUp: 'Down / Up', pAvg: 'Avg speed',
+      heel: 'heel', midfoot: 'mid-foot', forefoot: 'toes' },
+    hi: { vTop: 'बहुत बढ़िया फ़ॉर्म', vGood: 'अच्छा फ़ॉर्म', vMid: 'थोड़े सुधार की ज़रूरत', vLow: 'सुधार की ज़रूरत', summary: '{v}। सबसे ज़रूरी सुधार: {fix}।',
+      ok: 'सही', mid: 'लगभग सही', bad: 'सुधारें', yours: 'आपका', goalL: 'सही रेंज', means: 'इसका मतलब', how: 'कैसे सुधारें', allChecks: 'हर चेक, आसान भाषा में',
+      passReps: '{n} में से {k} रेप्स सही', passLand: '{n} में से {k} लैंडिंग सही', weakRep: 'सबसे कमज़ोर: रेप {i} ({v})', weakLand: 'सबसे कमज़ोर: लैंडिंग {i} ({v})',
+      details: 'हर रेप के नंबर देखें', detailsRun: 'हर लैंडिंग के नंबर देखें', scoreOf: '100 में से स्कोर',
+      hPace: '1 km का समय', hCad: '1 मिनट में कदम', hStep: '1 कदम की लंबाई', hContact: 'पैर ज़मीन पर', hBounce: 'हर कदम पर ऊपर-नीचे', hLean: 'बॉडी आगे झुकी',
+      pRun: 'रनिंग नंबर', pLanding: 'लैंडिंग {n}', pChecks: '{n} फ़ॉर्म चेक', pRep: 'रेप {n} के नंबर', pLandings: 'लैंडिंग (पास वाला पैर)', pSpeed: 'स्पीड',
+      pPace: 'पेस', pCad: 'कदम / मिनट', pStep: 'कदम की लंबाई', pContact: 'पैर ज़मीन पर', pBounce: 'उछाल', pLean: 'बॉडी झुकाव',
+      pShin: 'पिंडली का कोण', pAhead: 'पैर कूल्हों से आगे', pKneeL: 'लैंडिंग पर घुटना', pStrike: 'पैर किस हिस्से पर', pBend: 'मोड़ पर कोण', pOpen: 'आख़िर में कोण', pDownUp: 'नीचे / ऊपर', pAvg: 'औसत स्पीड',
+      heel: 'एड़ी', midfoot: 'बीच का पैर', forefoot: 'पंजा' },
+    hl: { vTop: 'Bahut badhiya form', vGood: 'Achha form', vMid: 'Thoda sudhaar chahiye', vLow: 'Sudhaar chahiye', summary: '{v}. Sabse zaroori sudhaar: {fix}.',
+      ok: 'Sahi', mid: 'Lagbhag sahi', bad: 'Sudhaaro', yours: 'Aapka', goalL: 'Sahi range', means: 'Iska matlab', how: 'Kaise sudhaaro', allChecks: 'Har check, aasaan bhasha me',
+      passReps: '{n} me se {k} reps sahi', passLand: '{n} me se {k} landings sahi', weakRep: 'sabse kamzor: rep {i} ({v})', weakLand: 'sabse kamzor: landing {i} ({v})',
+      details: 'Har rep ke numbers dekho', detailsRun: 'Har landing ke numbers dekho', scoreOf: '100 me se score',
+      hPace: '1 km ka time', hCad: '1 minute me kadam', hStep: '1 kadam ki lambai', hContact: 'pair zameen par', hBounce: 'har kadam par upar-neeche', hLean: 'body aage jhuki',
+      pRun: 'Running numbers', pLanding: 'Landing {n}', pChecks: '{n} form checks', pRep: 'Rep {n} ke numbers', pLandings: 'Landings (paas wala pair)', pSpeed: 'Speed',
+      pPace: 'Pace', pCad: 'Kadam / minute', pStep: 'Kadam ki lambai', pContact: 'Pair zameen par', pBounce: 'Uchhal', pLean: 'Body jhukav',
+      pShin: 'Shin ka angle', pAhead: 'Pair hips se aage', pKneeL: 'Landing par knee', pStrike: 'Pair kis hisse par', pBend: 'Turn par angle', pOpen: 'End me angle', pDownUp: 'Neeche / Upar', pAvg: 'Avg speed',
+      heel: 'edi', midfoot: 'beech ka pair', forefoot: 'panja' }
+  };
+  for (const l of ['en', 'hi', 'hl']) Object.assign(window.FC_I18N.ui[l], add[l]);
+})();

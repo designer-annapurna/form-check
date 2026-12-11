@@ -23,13 +23,16 @@ const t = (k, v = {}) => String(I18.ui[lang][k] ?? I18.ui.en[k] ?? k).replace(/\
 const cName = c => (lang === 'hi' && I18.checks[c.id] && I18.checks[c.id].hi) || c.n;
 const cTip = c => I18.checks[c.id].tip[LI()].replace('{s}', c.s ?? '');
 const cGood = c => I18.checks[c.id].good[LI()];
+const mS = c => I18.meta[c.id].s[LI()];
+const mWhat = c => I18.meta[c.id].what[LI()];
+const mGoal = c => I18.meta[c.id].goal[LI()].replace('{m}', c.min ?? '');
 const FONT = '"Fira Sans","Noto Sans Devanagari",sans-serif';
 class UErr extends Error { }
 const fail = k => { throw new UErr(t(k)); };
 
 /* ================= exercises (gym) ================= */
 const sameDepth = lbl => ({ id: 'same', n: lbl, f: (m, b) => lin(m.minA - b, 7, 20), v: (m, b) => `${m.minA - b >= 0 ? '+' : ''}${Math.round(m.minA - b)}°` });
-const slowDown = s => ({ id: 'slow', n: 'Slow lowering', s: s >= 1.5 ? 2 : 1.5, f: m => lin(m.ecc, s, s / 3), v: m => `${m.ecc.toFixed(1)} s` });
+const slowDown = s => ({ id: 'slow', n: 'Slow lowering', s: s >= 1.5 ? 2 : 1.5, min: s, f: m => lin(m.ecc, s, s / 3), v: m => `${m.ecc.toFixed(1)} s` });
 const noBounce = { id: 'bounce', n: 'No bounce', f: m => lin(m.dwell, .2, .03), v: m => `${m.dwell.toFixed(2)} s` };
 const smoothC = { id: 'smooth', n: 'Smooth drive', f: m => m.stall ? 0 : (m.con > 2.5 ? lin(m.con, 2.5, 4) : 1), v: m => `${m.con.toFixed(1)} s` };
 
@@ -119,26 +122,29 @@ async function seek(t) { if (Math.abs(video.currentTime - t) < 1e-4 && video.rea
 
 /* ================= tracker loading ================= */
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.appendChild(s); }); }
-async function loadTracker() {
-  if (landmarker) return;
+let lmWorks = null;   // [src, delegate] that loaded fine, reused when the mode changes
+async function makeLandmarker(src, d, m) {
+  const base = new URL(src.wasm + '/', location.href).href;
+  return Vision.PoseLandmarker.createFromOptions(
+    { wasmLoaderPath: base + 'vision_wasm_internal.js', wasmBinaryPath: base + 'vision_wasm_internal.wasm' },
+    { baseOptions: { modelAssetPath: new URL(src.model, location.href).href, delegate: d }, runningMode: m, numPoses: 2,
+      minPoseDetectionConfidence: .4, minPosePresenceConfidence: .4, minTrackingConfidence: .4 });
+}
+async function loadTracker(m) {
+  if (landmarker && lmMode === m) return;
   if (!window.Vision) { try { await loadScript(CFG.cdn.bundle); } catch (e) { await loadScript(CFG.local.bundle); } }
   Vision = window.Vision;
-  const tries = [];
+  // a fresh tracker for each mode: switching modes on one tracker breaks its timestamps
+  if (landmarker) { try { landmarker.close(); } catch (e) { } landmarker = null; }
+  const tries = lmWorks ? [lmWorks] : [];
   for (const src of [CFG.cdn, CFG.local]) for (const d of ['GPU', 'CPU']) tries.push([src, d]);
-  let err;
   for (const [src, d] of tries) {
-    try {
-      const base = new URL(src.wasm + '/', location.href).href;
-      landmarker = await Vision.PoseLandmarker.createFromOptions(
-        { wasmLoaderPath: base + 'vision_wasm_internal.js', wasmBinaryPath: base + 'vision_wasm_internal.wasm' },
-        { baseOptions: { modelAssetPath: new URL(src.model, location.href).href, delegate: d }, runningMode: 'VIDEO', numPoses: 2,
-          minPoseDetectionConfidence: .4, minPosePresenceConfidence: .4, minTrackingConfidence: .4 });
-      lmMode = 'VIDEO'; return;
-    } catch (e) { err = e; console.warn('tracker load failed', src.model, d, e); }
+    try { landmarker = await makeLandmarker(src, d, m); lmMode = m; lmWorks = [src, d]; ts = 0; return; }
+    catch (e) { console.warn('tracker load failed', src.model, d, e); }
   }
   fail('eTracker');
 }
-async function setMode(m) { if (lmMode !== m) { await landmarker.setOptions({ runningMode: m }); lmMode = m; } }
+async function setMode(m) { await loadTracker(m); }
 
 const SQ = 768, sq = document.createElement('canvas'); sq.width = sq.height = SQ; const sqx = sq.getContext('2d');
 let ts = 0;
@@ -430,7 +436,7 @@ function drawGym(tm) {
     if (r.z < f) { txt(String(r.score), cx + cw / 2, cy + 31, 22, { f: 'Anton,Impact', c: scol(r.score), a: 'center' }); ctx.fillStyle = scol(r.score); ctx.fillRect(cx + 6, cy + ch - 6, cw - 12, 3); }
     else txt(String(i + 1), cx + cw / 2, cy + 30, 18, { c: '#666b75', a: 'center' }); });
   y = 258 + Math.ceil(Math.min(R.length, 18) / 6) * (ch + 8) + 30;
-  txt('Speed', x0, y, 22, { w: 600 }); ctx.fillStyle = C.cy; ctx.fillRect(x0, y + 8, 40, 3);
+  txt(t('pSpeed'), x0, y, 22, { w: 600 }); ctx.fillStyle = C.cy; ctx.fillRect(x0, y + 8, 40, 3);
   const v = interp(A.vel, f), mv = Math.abs(v) > .04 && cur != null;
   const w = txt(mv ? Math.abs(v).toFixed(2) : '0.00', x0, y + 90, 76, { f: 'Anton,Impact' }); txt('m/s', x0 + w + 8, y + 88, 20, { c: C.g });
   txt(mv ? (v > 0 ? '▲ going up' : '▼ going down') : '● still', x0 + w + 8, y + 60, 19, { w: 600, c: mv ? (v > 0 ? C.cy : '#ff7396') : C.g });
@@ -441,15 +447,15 @@ function drawGym(tm) {
   ctx.strokeStyle = C.cy; ctx.lineWidth = 3; ctx.stroke();
   y += gh + 56;
   if (shown != null) { const r = R[shown], fin = r.z < f, tw = cfg.ecc === 'toward';
-    txt(`Rep ${shown + 1} numbers`, x0, y, 21, { w: 600 }); ctx.fillStyle = C.cy; ctx.fillRect(x0, y + 8, 40, 3);
-    [['Bend at turn', f >= r.b ? `${Math.round(r.minA)}°` : '…'], ['Open at end', fin ? `${Math.round(r.maxA)}°` : '…'],
-     ['Down / Up', fin ? `${(tw ? r.ecc : r.con).toFixed(1)} s / ${(tw ? r.con : r.ecc).toFixed(1)} s` : '…'], ['Avg speed', fin ? `${r.mean.toFixed(2)} m/s` : '…']]
+    txt(t('pRep', { n: shown + 1 }), x0, y, 21, { w: 600 }); ctx.fillStyle = C.cy; ctx.fillRect(x0, y + 8, 40, 3);
+    [[t('pBend'), f >= r.b ? `${Math.round(r.minA)}°` : '…'], [t('pOpen'), fin ? `${Math.round(r.maxA)}°` : '…'],
+     [t('pDownUp'), fin ? `${(tw ? r.ecc : r.con).toFixed(1)} s / ${(tw ? r.con : r.ecc).toFixed(1)} s` : '…'], [t('pAvg'), fin ? `${r.mean.toFixed(2)} m/s` : '…']]
       .forEach(([a, b], j) => { txt(a, x0, y + 40 + j * 32, 18, { c: C.g }); txt(b, x1, y + 40 + j * 32, 20, { w: 600, a: 'right' }); }); }
   y += 182;
-  txt(`${cfg.checks.length} form checks${last != null ? ` · rep ${last + 1}` : ''}`, x0, y, 19, { w: 600 });
+  txt(t('pChecks', { n: cfg.checks.length }) + (last != null ? ` · ${t('rep')} ${last + 1}` : ''), x0, y, 19, { w: 600 });
   cfg.checks.forEach((c, j) => { const yy = y + 33 + j * 29; let mk = '·', mc = C.g;
     if (last != null) { const v2 = R[last].cr[j]; [mk, mc] = v2 >= .99 ? ['✓', C.ok] : v2 >= .6 ? ['~', C.yel] : ['✗', C.bad]; }
-    txt(mk, x0, yy, 21, { w: 800, c: mc }); txt(c.n, x0 + 26, yy, 18, { c: last != null ? C.w : C.g });
+    txt(mk, x0, yy, 21, { w: 800, c: mc }); txt(mS(c), x0 + 26, yy, 18, { c: last != null ? C.w : C.g });
     if (last != null) txt(R[last].vals[j], x1, yy, 15, { c: C.g, a: 'right' }); });
   tipBox(wrap(cTip(cfg.checks[A.fixI]), pw - 28, 19), t('mainFix'));
 }
@@ -483,7 +489,7 @@ function drawRun(tm, view) {
     ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(J.knee[0], J.knee[1]); ctx.lineTo(J.knee[0], J.ankle[1] + 10); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.setLineDash([]);
     pill(`shin ${st.shin.toFixed(0)}°`, J.knee[0] + 24, (J.knee[1] + J.ankle[1]) / 2 + 18, c0, 22);
     rr(24, 24, 470, 64, 14); ctx.fillStyle = 'rgba(12,13,16,.86)'; ctx.fill();
-    txt(`LANDING ${view.freeze + 1}`, 44, 68, 34, { f: 'Anton,Impact', c: scol(st.score) }); txt(`${st.score}/100 · ${st.strike} strike`, 222, 66, 23, { w: 600 });
+    txt(`LANDING ${view.freeze + 1}`, 44, 68, 34, { f: 'Anton,Impact', c: scol(st.score) }); txt(`${st.score}/100 · ${t(st.strike)}`, 222, 66, 23, { w: 600 });
   }
   // speed tag
   rr(24, H - 132, 250, 50, 12); ctx.fillStyle = 'rgba(12,13,16,.8)'; ctx.fill();
@@ -493,26 +499,26 @@ function drawRun(tm, view) {
   const x0 = W - PANEL + 20, x1 = W - 20, pw = x1 - x0; panelBg();
   txt('RUNNING FORM', x0, 60, 40, { f: 'Anton,Impact' }); txt('side view · ' + (view.phase === 'slow' ? 'slow-mo 0.5x' : 'real speed'), x0, 90, 19, { c: C.g });
   scoreCard('FORM SCORE', A.total, x0, pw, 108);
-  let y = 254; txt('Landings (near foot)', x0, y, 18, { w: 600, c: C.g });
+  let y = 254; txt(t('pLandings'), x0, y, 18, { w: 600, c: C.g });
   const shownSteps = A.steps.slice(0, 6), cw = (pw - 6 * (Math.min(6, shownSteps.length) - 1)) / Math.min(6, shownSteps.length);
   shownSteps.forEach((st, i) => { const cx = x0 + i * (cw + 6), cy = y + 12; rr(cx, cy, cw, 48, 8); ctx.fillStyle = cur === i ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.07)'; ctx.fill();
     if (st.ic <= f) { txt(String(st.score), cx + cw / 2, cy + 33, 24, { f: 'Anton,Impact', c: scol(st.score), a: 'center' }); ctx.fillStyle = scol(st.score); ctx.fillRect(cx + 6, cy + 42, cw - 12, 3); }
     else txt(`L${i + 1}`, cx + cw / 2, cy + 31, 17, { c: '#666b75', a: 'center' }); });
-  y = 346; txt('Run numbers', x0, y, 21, { w: 600 }); ctx.fillStyle = C.cy; ctx.fillRect(x0, y + 8, 40, 3);
+  y = 346; txt(t('pRun'), x0, y, 21, { w: 600 }); ctx.fillStyle = C.cy; ctx.fillRect(x0, y + 8, 40, 3);
   const pm = Math.floor(A.pace), ps = Math.round((A.pace - pm) * 60);
-  [['Pace', `${pm}:${String(ps % 60).padStart(2, '0')} /km`], ['Cadence', `${A.cad.toFixed(0)} spm`], ['Step length', `${A.stepLen.toFixed(2)} m`],
-   ['Ground contact', A.gct ? `${A.gct.toFixed(0)} ms` : '--'], ['Bounce', `${A.vo.toFixed(1)} cm`], ['Trunk lean', `${A.leanM.toFixed(0)}°`]]
+  [[t('pPace'), `${pm}:${String(ps % 60).padStart(2, '0')} /km`], [t('pCad'), `${A.cad.toFixed(0)}`], [t('pStep'), `${A.stepLen.toFixed(2)} m`],
+   [t('pContact'), A.gct ? `${A.gct.toFixed(0)} ms` : '--'], [t('pBounce'), `${A.vo.toFixed(1)} cm`], [t('pLean'), `${A.leanM.toFixed(0)}°`]]
     .forEach(([a, b], j) => { txt(a, x0, y + 40 + j * 32, 18, { c: C.g }); txt(b, x1, y + 40 + j * 32, 20, { w: 600, a: 'right' }); });
   y = 582;
   if (last != null) { const st = A.steps[last];
-    txt(`Landing ${last + 1}`, x0, y, 21, { w: 600 }); ctx.fillStyle = C.cy; ctx.fillRect(x0, y + 8, 40, 3);
-    [['Shin angle', `${st.shin.toFixed(0)}°`], ['Foot ahead of hips', `${st.over.toFixed(0)} cm`], ['Knee at landing', `${st.kneeIC.toFixed(0)}°`],
-     ['Contact time', st.gct ? `${st.gct.toFixed(0)} ms` : '--'], ['Foot strike', st.strike]]
+    txt(t('pLanding', { n: last + 1 }), x0, y, 21, { w: 600 }); ctx.fillStyle = C.cy; ctx.fillRect(x0, y + 8, 40, 3);
+    [[t('pShin'), `${st.shin.toFixed(0)}°`], [t('pAhead'), `${st.over.toFixed(0)} cm`], [t('pKneeL'), `${st.kneeIC.toFixed(0)}°`],
+     [t('pContact'), st.gct ? `${st.gct.toFixed(0)} ms` : '--'], [t('pStrike'), t(st.strike)]]
       .forEach(([a, b], j) => { txt(a, x0, y + 40 + j * 32, 18, { c: C.g }); txt(b, x1, y + 40 + j * 32, 20, { w: 600, a: 'right' }); }); }
-  else { txt('Landing details', x0, y, 21, { w: 600, c: C.g }); txt(t('landNote'), x0, y + 38, 18, { c: C.g }); }
-  y = 790; txt('8 form checks', x0, y, 19, { w: 600 });
+  else { txt(t('pLanding', { n: '' }).trim(), x0, y, 21, { w: 600, c: C.g }); txt(t('landNote'), x0, y + 38, 18, { c: C.g }); }
+  y = 790; txt(t('pChecks', { n: A.checks.length }), x0, y, 19, { w: 600 });
   A.checks.forEach((c, j) => { const yy = y + 33 + j * 29, [mk, mc] = c.c >= .9 ? ['✓', C.ok] : c.c >= .6 ? ['~', C.yel] : ['✗', C.bad];
-    txt(mk, x0, yy, 21, { w: 800, c: mc }); txt(c.n, x0 + 26, yy, 18); txt(String(Math.round(c.c * 100)), x1, yy, 16, { w: 600, c: C.g, a: 'right' }); });
+    txt(mk, x0, yy, 21, { w: 800, c: mc }); txt(mS(c), x0 + 26, yy, 18); txt(String(Math.round(c.c * 100)), x1, yy, 16, { w: 600, c: C.g, a: 'right' }); });
   tipBox(wrap(cTip(A.checks[A.fixI]), pw - 28, 19), t('mainFix'));
 }
 
@@ -623,32 +629,58 @@ function caption() {
 
 /* ================= results ================= */
 const tdCol = v => v >= .99 ? 'var(--ok)' : v >= .6 ? 'var(--yel)' : 'var(--bad)';
+const verdict = sc => t(sc >= 90 ? 'vTop' : sc >= 75 ? 'vGood' : sc >= 60 ? 'vMid' : 'vLow');
+const stat = v => v >= .9 ? ['ok', '✓', 'var(--ok)'] : v >= .6 ? ['mid', '~', 'var(--yel)'] : ['bad', '✗', 'var(--bad)'];
+function checkRow(c, credit, yours, extra) {
+  const [k, ic, col] = stat(credit);
+  return `<div class="ck"><div class="ck-ic" style="color:${col};border-color:${col}">${ic}</div>
+    <div class="ck-b"><div class="ck-h"><b>${esc(mS(c))}</b><span class="badge" style="color:${col};border-color:${col}">${esc(t(k))}</span></div>
+    <p>${esc(mWhat(c))}</p>
+    <div class="ck-n"><span>${esc(t('yours'))}: <b>${esc(yours)}</b></span><span>${esc(t('goalL'))}: <b>${esc(mGoal(c))}</b></span></div>
+    ${extra ? `<div class="ck-x">${esc(extra)}</div>` : ''}</div></div>`;
+}
 function showResults() {
-  let head, body;
-  if (A.kind === 'gym') {
-    const { cfg, reps, strong, fixI } = A, loss = reps.length > 1 && reps[0].mean ? Math.round((reps.at(-1).mean / reps[0].mean - 1) * 100) : 0;
-    head = `<div class="res-top"><div class="big" style="color:${scol(A.total)}">${A.total}</div><div><h2 style="font-size:32px">${esc(cfg.name)} · ${reps.length} ${esc(t('reps'))}</h2>
-      <div class="sub">${esc(t('avgSub', { p: (loss > 0 ? '+' : '') + loss }))}</div></div></div>
-      <div class="pills">${reps.map((r, i) => `<div class="pl"><b style="color:${scol(r.score)}">${r.score}</b><span>${esc(t('rep'))} ${i + 1}</span></div>`).join('')}</div>`;
-    body = `<div class="grid2"><div class="box"><h3>${esc(t('good'))}</h3>${strong.length ? strong.map(j => `<p class="ok">✓ ${esc(cGood(cfg.checks[j]))}</p>`).join('') : `<p>${esc(t('noneStrong'))}</p>`}</div>
-      <div class="box"><h3>${esc(t('fix'))}</h3><p class="bad">${esc(cName(cfg.checks[fixI]))}</p><p>${esc(cTip(cfg.checks[fixI]))}</p></div></div>
-      <div class="scroll"><table><thead><tr><th>${esc(t('rep'))}</th><th>${esc(t('score'))}</th>${cfg.checks.map(c => `<th>${esc(cName(c))}</th>`).join('')}</tr></thead><tbody>
-      ${reps.map((r, i) => `<tr><td>${i + 1}</td><td style="color:${scol(r.score)};font-weight:600">${r.score}</td>${r.vals.map((v, j) => `<td style="color:${tdCol(r.cr[j])}">${esc(v)}</td>`).join('')}</tr>`).join('')}
-      </tbody></table></div>`;
-  } else {
+  const isRun = A.kind === 'run';
+  const list = isRun ? A.checks : A.cfg.checks, fixC = list[A.fixI], items = isRun ? A.steps : A.reps;
+  // one representative value per check
+  const rows = list.map((c, j) => {
+    if (isRun && j >= 4) return checkRow(c, c.c, c.v, '');
+    const cr = items.map(it => it.cr[j]), pass = cr.filter(v => v >= .9).length;
+    let wi = 0; cr.forEach((v, i) => { if (v < cr[wi]) wi = i; });
+    const typical = items.map(it => it.vals[j])[Math.floor(items.length / 2)];
+    const extra = t(isRun ? 'passLand' : 'passReps', { k: pass, n: items.length }) + (pass < items.length ? ' · ' + t(isRun ? 'weakLand' : 'weakRep', { i: wi + 1, v: items[wi].vals[j] }) : '');
+    return checkRow(c, isRun ? c.c : A.avgCr[j], typical, extra);
+  });
+  const order = list.map((c, j) => j).sort((x, y) => (isRun ? list[x].c : A.avgCr[x]) - (isRun ? list[y].c : A.avgCr[y]));
+  const title = isRun ? `${t('runTitle')} · ${A.steps.length} ${t('landings')}` : `${A.cfg.name} · ${A.reps.length} ${t('reps')}`;
+  let nums = '';
+  if (isRun) {
     const pm = Math.floor(A.pace), ps = Math.round((A.pace - pm) * 60) % 60;
-    head = `<div class="res-top"><div class="big" style="color:${scol(A.total)}">${A.total}</div><div><h2 style="font-size:32px">${esc(t('runTitle'))} · ${A.steps.length} ${esc(t('landings'))}</h2>
-      <div class="sub">${esc(t('nearNote'))}</div></div></div>
-      <div class="pills">${[['pace', `${pm}:${String(ps).padStart(2, '0')}/km`], ['cadence', `${A.cad.toFixed(0)} spm`], ['step', `${A.stepLen.toFixed(2)} m`],
-        ['contact', A.gct ? `${A.gct.toFixed(0)} ms` : '--'], ['bounce', `${A.vo.toFixed(1)} cm`], ['lean', `${A.leanM.toFixed(0)}°`]]
-        .map(([k, b]) => `<div class="pl"><b style="font-size:22px">${esc(b)}</b><span>${esc(t(k))}</span></div>`).join('')}</div>`;
-    body = `<div class="grid2"><div class="box"><h3>${esc(t('good'))}</h3>${A.strong.length ? A.strong.map(j => `<p class="ok">✓ ${esc(cGood(A.checks[j]))}</p>`).join('') : `<p>${esc(t('noneStrong'))}</p>`}</div>
-      <div class="box"><h3>${esc(t('fix'))}</h3><p class="bad">${esc(cName(A.checks[A.fixI]))}</p><p>${esc(cTip(A.checks[A.fixI]))}</p></div></div>
-      <div class="scroll"><table><thead><tr><th>${esc(t('landing'))}</th><th>${esc(t('score'))}</th>${RUN_STEP.map(c => `<th>${esc(cName(c))}</th>`).join('')}<th>${esc(t('strike'))}</th></tr></thead><tbody>
-      ${A.steps.map((s, i) => `<tr><td>${i + 1}</td><td style="color:${scol(s.score)};font-weight:600">${s.score}</td>${s.vals.map((v, j) => `<td style="color:${tdCol(s.cr[j])}">${esc(v)}</td>`).join('')}<td>${esc(s.strike)}</td></tr>`).join('')}
-      </tbody></table></div>`;
+    nums = `<div class="pills">${[['pace', `${pm}:${String(ps).padStart(2, '0')}/km`, 'hPace'], ['cadence', `${A.cad.toFixed(0)}`, 'hCad'], ['step', `${A.stepLen.toFixed(2)} m`, 'hStep'],
+      ['contact', A.gct ? `${A.gct.toFixed(0)} ms` : '--', 'hContact'], ['bounce', `${A.vo.toFixed(1)} cm`, 'hBounce'], ['lean', `${A.leanM.toFixed(0)}°`, 'hLean']]
+      .map(([k, v, h]) => `<div class="pl"><b style="font-size:22px">${esc(v)}</b><span>${esc(t(k))}</span><small>${esc(t(h))}</small></div>`).join('')}</div>`;
+  } else {
+    nums = `<div class="pills">${A.reps.map((r, i) => `<div class="pl"><b style="color:${scol(r.score)}">${r.score}</b><span>${esc(t('rep'))} ${i + 1}</span></div>`).join('')}</div>`;
   }
-  $('results').innerHTML = head + body + `
+  const detailRows = isRun
+    ? `<table><thead><tr><th>${esc(t('landing'))}</th><th>${esc(t('score'))}</th>${RUN_STEP.map(c => `<th>${esc(mS(c))}</th>`).join('')}<th>${esc(t('pStrike'))}</th></tr></thead><tbody>
+      ${A.steps.map((s, i) => `<tr><td>${i + 1}</td><td style="color:${scol(s.score)};font-weight:600">${s.score}</td>${s.vals.map((v, j) => `<td style="color:${tdCol(s.cr[j])}">${esc(v)}</td>`).join('')}<td>${esc(t(s.strike))}</td></tr>`).join('')}</tbody></table>`
+    : `<table><thead><tr><th>${esc(t('rep'))}</th><th>${esc(t('score'))}</th>${A.cfg.checks.map(c => `<th>${esc(mS(c))}</th>`).join('')}</tr></thead><tbody>
+      ${A.reps.map((r, i) => `<tr><td>${i + 1}</td><td style="color:${scol(r.score)};font-weight:600">${r.score}</td>${r.vals.map((v, j) => `<td style="color:${tdCol(r.cr[j])}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const fixYours = isRun && A.fixI >= 4 ? fixC.v : (() => { const vals = items.map(it => it.vals[A.fixI]); return vals[Math.floor(vals.length / 2)]; })();
+  $('results').innerHTML = `
+    <div class="res-top"><div class="big" style="color:${scol(A.total)}">${A.total}</div>
+      <div><div class="verdict" style="color:${scol(A.total)}">${esc(verdict(A.total))}</div><h2 style="font-size:28px">${esc(title)}</h2>
+      <div class="sub">${esc(t('scoreOf'))}</div></div></div>
+    <p class="summary">${esc(t('summary', { v: verdict(A.total), fix: mS(fixC) }))}</p>
+    <div class="fixcard"><h3>${esc(t('fix'))}: ${esc(mS(fixC))}</h3>
+      <div class="ck-n"><span>${esc(t('yours'))}: <b>${esc(fixYours)}</b></span><span>${esc(t('goalL'))}: <b>${esc(mGoal(fixC))}</b></span></div>
+      <p><b>${esc(t('means'))}:</b> ${esc(mWhat(fixC))}</p><p><b>${esc(t('how'))}:</b> ${esc(cTip(fixC))}</p></div>
+    <div class="box" style="margin-top:14px"><h3>${esc(t('good'))}</h3>${A.strong.length ? A.strong.map(j => `<p class="ok">✓ ${esc(cGood(list[j]))}</p>`).join('') : `<p>${esc(t('noneStrong'))}</p>`}</div>
+    ${nums}
+    <h3 class="h3">${esc(t('allChecks'))}</h3>
+    <div class="cks">${order.map(j => rows[j]).join('')}</div>
+    <details class="sec"><summary>${esc(t(isRun ? 'detailsRun' : 'details'))}</summary><div class="scroll">${detailRows}</div></details>
     <div class="sec"><p class="lbl">${esc(t('capTitle'))}</p><div class="cap" id="capTxt"></div>
     <div class="row" style="margin-top:10px"><button class="ghost" id="capBtn" type="button">${esc(t('copy'))}</button></div>
     <p class="note">${esc(t('tagNote', { h: CFG.handle }))}</p></div>`;
@@ -679,7 +711,7 @@ $('goBtn').addEventListener('click', async () => {
   try {
     const hcm = ((+$('ft').value || 5) * 12 + (+$('inch').value || 0)) * 2.54;
     status(t('loading'), .02);
-    await loadTracker(); await prepVideo();
+    await loadTracker(mode === 'run' ? 'IMAGE' : 'VIDEO'); await prepVideo();
     const T = mode === 'run' ? await trackRun(60) : await trackGym(15);
     if (location.hash === '#debug') window.__T = T;
     status(t('numbers'), .95);
