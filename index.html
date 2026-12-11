@@ -4,28 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Form Check by @the_abhinav_arc</title>
-<meta name="description" content="Free form check: apna gym ya running video do, body tracking se har rep aur har step ka score, aur coach video download karo. Sab kuch aapke phone par chalta hai.">
+<meta name="description" content="Free form check: upload a gym or running video, get a score for every rep or step and download a coach video. Everything runs on your phone.">
 <meta property="og:title" content="Form Check by @the_abhinav_arc">
 <meta property="og:description" content="Gym ya running video do, form score aur coach video pao. Free.">
 <meta name="theme-color" content="#0c0d10">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Fira+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Fira+Sans:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0c0d10;--card:#15171c;--card2:#1b1d23;--line:#262931;--ink:#f3f4f6;--mute:#9aa0ab;--ok:#8ef14a;--bad:#ff5a64;--cy:#38d6ff;--yel:#ffd24d}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{color-scheme:dark}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Fira Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.4px;margin:0;line-height:1.05}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Fira Sans","Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Anton,Impact,"Noto Sans Devanagari",sans-serif;font-weight:400;letter-spacing:.4px;margin:0;line-height:1.1}
 button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .igbar{background:var(--yel);color:#1a1400;padding:12px max(4vw,16px);font-weight:600}
 .top{padding:22px max(4vw,16px) 6px;max-width:1240px;margin:0 auto}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .top h1{font-size:clamp(38px,7vw,56px)}.top h1 b{color:var(--ok);font-weight:400}
-.top p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.top p{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.lang{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px;gap:2px}
+.lang button{border:0;background:none;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;color:var(--mute);font-weight:600}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .by{display:inline-flex;align-items:center;gap:8px;margin-top:10px;color:var(--ink);text-decoration:none;font-weight:600;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
 .by:hover{border-color:var(--ok)}
 
@@ -47,16 +51,20 @@ button,select,input{font:inherit;color:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--ok);color:#10140c;border-color:var(--ok);font-weight:600}
+.fmt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fmtb{display:flex;align-items:center;gap:12px;border:2px solid var(--line);background:var(--card2);border-radius:14px;padding:12px;cursor:pointer;text-align:left;min-height:64px}
+.fmtb[aria-pressed=true]{border-color:var(--ok);background:#1d2418}
+.fmtb i{flex:none;display:block;border:2px solid currentColor;border-radius:4px;color:var(--mute)}
+.fmtb[aria-pressed=true] i{color:var(--ok)}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
 .field{display:flex;flex-direction:column;gap:6px}
 .field input{width:84px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-size:16px;min-height:44px}
 .go{width:100%;margin-top:20px;border:0;border-radius:14px;padding:16px;font-weight:800;font-size:18px;background:var(--ok);color:#10140c;cursor:pointer;min-height:56px}
 .go:disabled{opacity:.45;cursor:not-allowed}
-.go.alt{background:var(--cy)}
 .ghost{border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
 .bar{height:10px;border-radius:99px;background:#22252c;overflow:hidden;margin-top:14px}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
 .status{color:var(--mute);margin-top:8px;min-height:24px}
-.note{color:var(--mute);font-size:14px}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
 .how{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
 .how li{display:flex;gap:10px;align-items:flex-start;color:var(--mute);font-size:15px}
 .how li b{color:var(--ink)}
@@ -67,53 +75,67 @@ button,select,input{font:inherit;color:inherit}
 .stage canvas{width:100%;height:100%;display:block}
 .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mute)}
 .empty svg{width:min(78%,340px);height:auto;margin-bottom:10px}
+.ctrl{position:absolute;inset:0;display:none}
+.stage.ready .ctrl{display:block}
+.bigplay{position:absolute;left:35.6%;top:50%;transform:translate(-50%,-50%);width:88px;height:88px;border-radius:50%;border:0;background:rgba(12,13,16,.72);color:#fff;font-size:34px;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);transition:opacity .2s}
+.stage.playing .bigplay{opacity:0}
+.stage.playing:hover .bigplay,.stage.playing .bigplay:focus-visible{opacity:.9}
+.tools{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;max-width:68%;transition:opacity .2s}
+.stage.playing .tools{opacity:.35}.stage.playing .tools:hover,.stage.playing .tools:focus-within{opacity:1}
+.tool{border:0;border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:800;background:rgba(12,13,16,.8);color:#fff;backdrop-filter:blur(4px)}
+.tool.dl{background:var(--cy);color:#06202a}
+.tool:disabled{opacity:.6;cursor:wait}
+.rec{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(12,13,16,.86);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600}
+.rec .bar{margin-top:8px;height:6px}
 </style>
 </head>
 <body>
-<div class="igbar" id="igbar" hidden>Instagram ke andar ye tool poora nahi chalta. Upar right me ⋯ dabao aur "Open in browser" (Chrome/Safari) chuno.</div>
+<div class="igbar" id="igbar" data-t="igbar" hidden></div>
 
 <header class="top">
-  <h1>FORM <b>CHECK</b></h1>
-  <p>Apna gym ya running video do. Tool aapki body track karke har rep ya har step ka score dega, aur lines aur numbers wala coach video banayega. Video aapke phone se bahar nahi jaati.</p>
-  <a class="by" id="byLink" href="https://www.instagram.com/the_abhinav_arc/" target="_blank" rel="noopener">by @the_abhinav_arc · Instagram par follow karo</a>
+  <div class="toprow">
+    <h1>FORM <b>CHECK</b></h1>
+    <div class="lang" id="lang" role="group" aria-label="Language">
+      <button type="button" data-l="en" aria-pressed="false">English</button>
+      <button type="button" data-l="hi" aria-pressed="false">हिंदी</button>
+      <button type="button" data-l="hl" aria-pressed="true">Hinglish</button>
+    </div>
+  </div>
+  <p data-t="sub"></p>
+  <a class="by" id="byLink" href="https://www.instagram.com/the_abhinav_arc/" target="_blank" rel="noopener"></a>
 </header>
 
 <main class="wrap">
   <section class="card" id="setup">
-    <p class="lbl">1. Kya check karna hai?</p>
+    <p class="lbl" data-t="s1"></p>
     <div class="modes" id="modes">
-      <button class="mode" type="button" data-m="run" aria-pressed="true"><b>RUNNING</b><span>Steps, landing, cadence</span></button>
-      <button class="mode" type="button" data-m="gym" aria-pressed="false"><b>GYM</b><span>Squat, push-up, curl…</span></button>
+      <button class="mode" type="button" data-m="run" aria-pressed="true"><b>RUNNING</b><span data-t="runSub"></span></button>
+      <button class="mode" type="button" data-m="gym" aria-pressed="false"><b>GYM</b><span data-t="gymSub"></span></button>
     </div>
 
-    <div class="sec" id="exBox" hidden><p class="lbl">Exercise</p><div class="chips" id="exChips"></div></div>
+    <div class="sec" id="exBox" hidden><p class="lbl" data-t="exercise"></p><div class="chips" id="exChips"></div></div>
 
-    <div class="sec"><p class="lbl">2. Video chuno</p>
-      <label class="drop"><input type="file" id="file" accept="video/*"><span class="ic">＋</span><span id="fileName">Video chuno ya yahan drop karo</span></label>
-      <ul class="how" id="howGym" hidden>
-        <li><span><b>Side se</b> shoot karo, poori body frame me ho</span></li>
-        <li><span>Phone <b>tripod ya kisi cheez par</b> rakho, haath me nahi</span></li>
-        <li><span><b>3–10 reps</b>, video 1 minute se chhoti</span></li>
-      </ul>
-      <ul class="how" id="howRun">
-        <li><span><b>Side se</b>, phone hip ki height par, tripod par fixed</span></li>
-        <li><span>Aap camera ke saamne se <b>daudte hue nikal jao</b>, 5–10 second</span></li>
-        <li><span><b>1080p 60fps, H.264</b> best hai (4K/HEVC kai phones me nahi chalta). Shoes pehen kar daudo</span></li>
-      </ul>
+    <div class="sec"><p class="lbl" data-t="s2"></p>
+      <label class="drop"><input type="file" id="file" accept="video/*"><span class="ic">＋</span><span id="fileName" data-t="drop"></span></label>
+      <ul class="how" id="howRun"><li><span data-h="howRun1"></span></li><li><span data-h="howRun2"></span></li><li><span data-h="howRun3"></span></li></ul>
+      <ul class="how" id="howGym" hidden><li><span data-h="howGym1"></span></li><li><span data-h="howGym2"></span></li><li><span data-h="howGym3"></span></li></ul>
     </div>
 
     <div class="sec row">
-      <div class="field"><label for="ft">Height (ft)</label><input id="ft" type="number" inputmode="numeric" min="3" max="7" value="5"></div>
-      <div class="field"><label for="inch">(inch)</label><input id="inch" type="number" inputmode="numeric" min="0" max="11" value="7"></div>
-      <p class="note" style="margin:0 0 10px">Height se cm aur speed nikalti hai</p>
+      <div class="field"><label for="ft" data-t="ft"></label><input id="ft" type="number" inputmode="numeric" min="3" max="7" value="5"></div>
+      <div class="field"><label for="inch" data-t="inch"></label><input id="inch" type="number" inputmode="numeric" min="0" max="11" value="7"></div>
+      <p class="note" style="margin:0 0 10px" data-t="hNote"></p>
     </div>
 
-    <div class="sec"><p class="lbl">3. Video size</p><div class="chips" id="fmtChips">
-      <button class="chip" type="button" data-f="45" aria-pressed="true">4:5 post</button>
-      <button class="chip" type="button" data-f="916" aria-pressed="false">9:16 reel / story</button>
-    </div></div>
+    <div class="sec"><p class="lbl" data-t="s3"></p>
+      <div class="fmt" id="fmtChips">
+        <button class="fmtb" type="button" data-f="45" aria-pressed="true"><i style="width:24px;height:30px"></i><span data-t="fmt45"></span></button>
+        <button class="fmtb" type="button" data-f="916" aria-pressed="false"><i style="width:18px;height:32px"></i><span data-t="fmt916"></span></button>
+      </div>
+      <p class="note" data-t="fmtNote"></p>
+    </div>
 
-    <button class="go" id="goBtn" type="button" disabled>Mera form check karo</button>
+    <button class="go" id="goBtn" type="button" disabled data-t="go"></button>
     <div class="bar" id="bar" hidden><i id="barFill"></i></div>
     <div class="status" id="status" role="status"></div>
   </section>
@@ -138,12 +160,18 @@ button,select,input{font:inherit;color:inherit}
             <rect x="242" y="94" width="44" height="6" rx="3" fill="#38d6ff"/><rect x="242" y="108" width="30" height="6" rx="3" fill="#ff5a64"/>
             <rect x="242" y="122" width="38" height="6" rx="3" fill="#8ef14a"/><rect x="242" y="136" width="26" height="6" rx="3" fill="#ffd24d"/>
           </svg>
-          <div>Aapka coach video yahan chalega</div>
+          <div data-t="empty"></div>
         </div>
       </div>
-    </div>
-    <div class="row sec" id="playRow" hidden>
-      <button class="ghost" id="playBtn" type="button">▶ Preview chalao</button>
+      <div class="ctrl" id="ctrl">
+        <button class="bigplay" id="bigPlay" type="button" aria-label="Play">▶</button>
+        <div class="tools">
+          <button class="tool" id="playBtn" type="button"></button>
+          <button class="tool dl" id="dlBtn" type="button"></button>
+          <button class="tool" id="shareBtn" type="button" hidden></button>
+        </div>
+        <div class="rec" id="rec" hidden><span id="recTxt"></span><div class="bar"><i id="recFill"></i></div></div>
+      </div>
     </div>
   </section>
 
@@ -156,7 +184,7 @@ button,select,input{font:inherit;color:inherit}
 .res-top .sub{color:var(--mute)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:16px}
 .box{background:var(--card2);border-radius:12px;padding:14px}
-.box h3{margin:0 0 6px;font:600 15px "Fira Sans",sans-serif;color:var(--mute)}
+.box h3{margin:0 0 6px;font:600 15px "Fira Sans","Noto Sans Devanagari",sans-serif;color:var(--mute)}
 .box p{margin:4px 0}
 .ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}
 .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
@@ -168,20 +196,14 @@ th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white
 th:first-child,td:first-child{text-align:left}
 th{color:var(--mute);font-weight:600}
 .scroll{overflow-x:auto}
-.share{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-.share .ghost{flex:1 1 180px}
-.cap{background:var(--card2);border-radius:12px;padding:12px;margin-top:12px;color:var(--ink);font-size:15px;white-space:pre-wrap}
+.cap{background:var(--card2);border-radius:12px;padding:12px;margin-top:8px;color:var(--ink);font-size:15px;white-space:pre-wrap}
 footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;color:var(--mute);font-size:14px}
-footer a{color:var(--ink)}
 </style>
 
-<footer>
-  Ye tool sirf form samajhne ke liye hai, medical advice nahi. Dard ya injury ho to doctor ya physio se milo.
-  Numbers 2D video se nikalte hain, isliye angle me ±5° aur speed me thoda farak ho sakta hai.
-  Body tracking: Google MediaPipe (Apache 2.0). Banaya <a href="https://www.instagram.com/the_abhinav_arc/" target="_blank" rel="noopener">@the_abhinav_arc</a> ne.
-</footer>
+<footer id="footer"></footer>
 
-<script src="config.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="i18n.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

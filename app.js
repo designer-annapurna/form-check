@@ -13,68 +13,69 @@ const once = (el, ev) => new Promise(r => el.addEventListener(ev, r, { once: tru
 function ang(a, b, c) { const v1x = a[0] - b[0], v1y = a[1] - b[1], v2x = c[0] - b[0], v2y = c[1] - b[1];
   const cs = (v1x * v2x + v1y * v2y) / (Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y) + 1e-6); return Math.acos(Math.max(-1, Math.min(1, cs))) * 180 / Math.PI; }
 
+/* ================= language ================= */
+const I18 = window.FC_I18N;
+let lang = 'hl';
+try { lang = localStorage.getItem('fc_lang') || ((navigator.language || '').toLowerCase().startsWith('hi') ? 'hi' : 'hl'); } catch (e) { }
+if (!I18.ui[lang]) lang = 'hl';
+const LI = () => ({ en: 0, hi: 1, hl: 2 })[lang];
+const t = (k, v = {}) => String(I18.ui[lang][k] ?? I18.ui.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const cName = c => (lang === 'hi' && I18.checks[c.id] && I18.checks[c.id].hi) || c.n;
+const cTip = c => I18.checks[c.id].tip[LI()].replace('{s}', c.s ?? '');
+const cGood = c => I18.checks[c.id].good[LI()];
+const FONT = '"Fira Sans","Noto Sans Devanagari",sans-serif';
+class UErr extends Error { }
+const fail = k => { throw new UErr(t(k)); };
+
 /* ================= exercises (gym) ================= */
-const sameDepth = lbl => ({ n: lbl, f: (m, b) => lin(m.minA - b, 7, 20), v: (m, b) => `${m.minA - b >= 0 ? '+' : ''}${Math.round(m.minA - b)}°`,
-  tip: 'Har rep me same depth tak jao, thakne par bhi.', good: 'Har rep ki depth same rahi.' });
-const slowDown = s => ({ n: 'Slow lowering', f: m => lin(m.ecc, s, s / 3), v: m => `${m.ecc.toFixed(1)} s`,
-  tip: `Neeche aane me poore ${s >= 1.5 ? 2 : 1.5} second lo.`, good: 'Neeche aana slow aur control me tha.' });
-const noBounce = { n: 'No bounce', f: m => lin(m.dwell, .2, .03), v: m => `${m.dwell.toFixed(2)} s`, tip: 'Turn par ek pal ruko, bounce mat karo.', good: 'Turn par bounce nahi kiya.' };
-const smoothC = { n: 'Smooth drive', f: m => m.stall ? 0 : (m.con > 2.5 ? lin(m.con, 2.5, 4) : 1), v: m => `${m.con.toFixed(1)} s`, tip: 'Upar ek smooth push me jao, beech me ruko mat.', good: 'Upar jaana smooth tha, koi atak nahi.' };
+const sameDepth = lbl => ({ id: 'same', n: lbl, f: (m, b) => lin(m.minA - b, 7, 20), v: (m, b) => `${m.minA - b >= 0 ? '+' : ''}${Math.round(m.minA - b)}°` });
+const slowDown = s => ({ id: 'slow', n: 'Slow lowering', s: s >= 1.5 ? 2 : 1.5, f: m => lin(m.ecc, s, s / 3), v: m => `${m.ecc.toFixed(1)} s` });
+const noBounce = { id: 'bounce', n: 'No bounce', f: m => lin(m.dwell, .2, .03), v: m => `${m.dwell.toFixed(2)} s` };
+const smoothC = { id: 'smooth', n: 'Smooth drive', f: m => m.stall ? 0 : (m.con > 2.5 ? lin(m.con, 2.5, 4) : 1), v: m => `${m.con.toFixed(1)} s` };
 
 const EX = {
   hack: { name: 'Hack squat', prim: 'knee', ecc: 'toward', move: 'hip', checks: [
-    { n: 'Depth 90-95°', f: m => lin(m.minA, 95, 120), v: m => `${Math.round(m.minA)}°`, tip: 'Thoda aur neeche jao, knee lagbhag 90° tak.', good: 'Depth achhi thi.' },
-    { n: 'Stand tall at top', f: m => lin(m.maxA, 155, 130), v: m => `${Math.round(m.maxA)}°`, tip: 'Upar thoda aur seedhe khade ho, bas lock mat karo.', good: 'Upar poori range li.' },
-    { n: 'Back on pad', f: m => lin(m.torso, 12, 25), v: m => `${Math.round(m.torso)}°`, tip: 'Hips aur kamar pad se chipkaye rakho.', good: 'Kamar pad par tiki rahi.' },
-    { n: 'Heels flat', f: m => lin(m.heel, 3, 8), v: m => `${m.heel.toFixed(1)} cm`, tip: 'Edi zameen par rakho, zaroorat ho to pair platform par upar rakho.', good: 'Edi zameen par rahi.' },
+    { id: 'hack_depth', n: 'Depth 90-95°', f: m => lin(m.minA, 95, 120), v: m => `${Math.round(m.minA)}°` },
+    { id: 'hack_top', n: 'Stand tall at top', f: m => lin(m.maxA, 155, 130), v: m => `${Math.round(m.maxA)}°` },
+    { id: 'hack_back', n: 'Back on pad', f: m => lin(m.torso, 12, 25), v: m => `${Math.round(m.torso)}°` },
+    { id: 'hack_heel', n: 'Heels flat', f: m => lin(m.heel, 3, 8), v: m => `${m.heel.toFixed(1)} cm` },
     slowDown(1.5), noBounce, smoothC, sameDepth('Same depth')], eccI: 4, smoothI: 6, postI: 2 },
   squat: { name: 'Squat', prim: 'knee', ecc: 'toward', move: 'hip', checks: [
-    { n: 'Depth (parallel)', f: m => lin(m.minA, 100, 125), v: m => `${Math.round(m.minA)}°`, tip: 'Aur neeche baitho, jaangh zameen ke parallel tak.', good: 'Parallel depth tak gaye.' },
-    { n: 'Stand tall at top', f: m => lin(m.maxA, 160, 135), v: m => `${Math.round(m.maxA)}°`, tip: 'Har rep ke end me poore seedhe khade ho.', good: 'Har rep seedhe khade hokar khatam ki.' },
-    { n: 'Chest up', f: m => lin(m.lean, 45, 65), v: m => `${Math.round(m.lean)}° lean`, tip: 'Chhati upar rakho, aage kam jhuko.', good: 'Chhati upar rahi.' },
-    { n: 'Heels flat', f: m => lin(m.heel, 2, 6), v: m => `${m.heel.toFixed(1)} cm`, tip: 'Wajan pair ke beech me rakho, edi neeche.', good: 'Edi zameen par rahi.' },
+    { id: 'sq_depth', n: 'Depth (parallel)', f: m => lin(m.minA, 100, 125), v: m => `${Math.round(m.minA)}°` },
+    { id: 'sq_top', n: 'Stand tall at top', f: m => lin(m.maxA, 160, 135), v: m => `${Math.round(m.maxA)}°` },
+    { id: 'sq_chest', n: 'Chest up', f: m => lin(m.lean, 45, 65), v: m => `${Math.round(m.lean)}°` },
+    { id: 'sq_heel', n: 'Heels flat', f: m => lin(m.heel, 2, 6), v: m => `${m.heel.toFixed(1)} cm` },
     slowDown(1.5), noBounce, smoothC, sameDepth('Same depth')], eccI: 4, smoothI: 6, postI: 2 },
   press: { name: 'Leg press', prim: 'knee', ecc: 'toward', move: 'ankle', checks: [
-    { n: 'Depth 90°', f: m => lin(m.minA, 90, 115), v: m => `${Math.round(m.minA)}°`, tip: 'Sled aur neeche lao, knee lagbhag 90° tak.', good: 'Depth achhi thi.' },
-    { n: 'Soft knees at top', f: m => m.maxA > 175 ? lin(m.maxA, 175, 181) : lin(m.maxA, 150, 125), v: m => `${Math.round(m.maxA)}°`, tip: 'Lagbhag seedha karo, par knee kabhi lock mat karo.', good: 'Range achhi, knee lock nahi kiye.' },
-    { n: 'Hips on seat', f: m => lin(m.torso, 10, 22), v: m => `${Math.round(m.torso)}°`, tip: 'Kamar aur hips seat par flat rakho.', good: 'Hips seat par tike rahe.' },
+    { id: 'lp_depth', n: 'Depth 90°', f: m => lin(m.minA, 90, 115), v: m => `${Math.round(m.minA)}°` },
+    { id: 'lp_soft', n: 'Soft knees at top', f: m => m.maxA > 175 ? lin(m.maxA, 175, 181) : lin(m.maxA, 150, 125), v: m => `${Math.round(m.maxA)}°` },
+    { id: 'lp_hips', n: 'Hips on seat', f: m => lin(m.torso, 10, 22), v: m => `${Math.round(m.torso)}°` },
     slowDown(1.5), noBounce, smoothC, sameDepth('Same depth'),
-    { n: 'Steady tempo', f: m => lin(m.tempo, .25, .6), v: m => `${Math.round(m.tempo * 100)}% off`, tip: 'Har rep ki speed same rakho.', good: 'Tempo ek jaisa raha.' }], eccI: 3, smoothI: 5, postI: 2 },
+    { id: 'lp_tempo', n: 'Steady tempo', f: m => lin(m.tempo, .25, .6), v: m => `${Math.round(m.tempo * 100)}%` }], eccI: 3, smoothI: 5, postI: 2 },
   push: { name: 'Push-up', prim: 'elbow', ecc: 'toward', move: 'sh', checks: [
-    { n: 'Chest low (90°)', f: m => lin(m.minA, 90, 115), v: m => `${Math.round(m.minA)}°`, tip: 'Itna neeche jao ki elbow 90° ho jaaye.', good: 'Chhati kaafi neeche gayi.' },
-    { n: 'Arms straight at top', f: m => lin(m.maxA, 160, 135), v: m => `${Math.round(m.maxA)}°`, tip: 'Upar haath poore seedhe karo.', good: 'Upar haath poore seedhe hue.' },
-    { n: 'Straight body', f: m => lin(m.line, 165, 145), v: m => `${Math.round(m.line)}°`, tip: 'Pet aur glutes tight rakho, hips na latkein na uthein.', good: 'Body ek seedhi line me rahi.' },
+    { id: 'pu_depth', n: 'Chest low (90°)', f: m => lin(m.minA, 90, 115), v: m => `${Math.round(m.minA)}°` },
+    { id: 'pu_top', n: 'Arms straight at top', f: m => lin(m.maxA, 160, 135), v: m => `${Math.round(m.maxA)}°` },
+    { id: 'pu_line', n: 'Straight body', f: m => lin(m.line, 165, 145), v: m => `${Math.round(m.line)}°` },
     slowDown(1.2), noBounce, smoothC, sameDepth('Same depth')], eccI: 3, smoothI: 5, postI: 2 },
   pull: { name: 'Pull-up', prim: 'elbow', ecc: 'away', move: 'sh', checks: [
-    { n: 'Chin over bar', f: m => lin(m.chin, 3, -8), v: m => `${m.chin >= 0 ? '+' : ''}${m.chin.toFixed(0)} cm`, tip: 'Itna kheencho ki thoddi bar ke upar aaye.', good: 'Thoddi bar ke upar gayi.' },
-    { n: 'Full hang at bottom', f: m => lin(m.maxA, 160, 135), v: m => `${Math.round(m.maxA)}°`, tip: 'Neeche poora latko, haath seedhe.', good: 'Neeche poora hang kiya.' },
-    { n: 'No swinging', f: m => lin(m.swing, 8, 25), v: m => `${m.swing.toFixed(0)} cm`, tip: 'Pair shaant rakho, jhoolo mat.', good: 'Body nahi jhooli.' },
+    { id: 'pl_chin', n: 'Chin over bar', f: m => lin(m.chin, 3, -8), v: m => `${m.chin >= 0 ? '+' : ''}${m.chin.toFixed(0)} cm` },
+    { id: 'pl_hang', n: 'Full hang at bottom', f: m => lin(m.maxA, 160, 135), v: m => `${Math.round(m.maxA)}°` },
+    { id: 'pl_swing', n: 'No swinging', f: m => lin(m.swing, 8, 25), v: m => `${m.swing.toFixed(0)} cm` },
     slowDown(1.5), smoothC, sameDepth('Same height')], eccI: 3, smoothI: 4, postI: 2 },
   curl: { name: 'Bicep curl', prim: 'elbow', ecc: 'away', move: 'wrist', checks: [
-    { n: 'Full squeeze at top', f: m => lin(m.minA, 50, 75), v: m => `${Math.round(m.minA)}°`, tip: 'Poora upar laao aur squeeze karo.', good: 'Upar poora squeeze kiya.' },
-    { n: 'Full stretch at bottom', f: m => lin(m.maxA, 150, 125), v: m => `${Math.round(m.maxA)}°`, tip: 'Neeche haath lagbhag seedha hone do.', good: 'Neeche poora stretch kiya.' },
-    { n: 'Elbow pinned', f: m => lin(m.drift, 5, 15), v: m => `${m.drift.toFixed(0)} cm`, tip: 'Elbow body ke paas fix rakho.', good: 'Elbow apni jagah fix rahi.' },
-    { n: 'No body swing', f: m => lin(m.torso, 8, 20), v: m => `${Math.round(m.torso)}°`, tip: 'Body hilakar weight mat uthao.', good: 'Body nahi hili.' },
+    { id: 'cu_top', n: 'Full squeeze at top', f: m => lin(m.minA, 50, 75), v: m => `${Math.round(m.minA)}°` },
+    { id: 'cu_bottom', n: 'Full stretch at bottom', f: m => lin(m.maxA, 150, 125), v: m => `${Math.round(m.maxA)}°` },
+    { id: 'cu_elbow', n: 'Elbow pinned', f: m => lin(m.drift, 5, 15), v: m => `${m.drift.toFixed(0)} cm` },
+    { id: 'cu_swing', n: 'No body swing', f: m => lin(m.torso, 8, 20), v: m => `${Math.round(m.torso)}°` },
     slowDown(1.5), smoothC, sameDepth('Same range')], eccI: 4, smoothI: 5, postI: 3 },
 };
 
 /* ================= running checks ================= */
 const RUN_STEP = [
-  { n: 'Shin vertical at landing', s: 'Shin vertical', f: st => lin(st.shin, 7, 16), v: st => `${st.shin.toFixed(0)}°` },
-  { n: 'Foot under hips', s: 'Foot under hips', f: st => lin(st.over, 15, 35), v: st => `${st.over.toFixed(0)} cm` },
-  { n: 'Soft knee at landing', s: 'Soft knee', f: st => lin(st.kneeIC, 166, 177), v: st => `${st.kneeIC.toFixed(0)}°` },
-  { n: 'Short ground contact', s: 'Quick contact', f: st => st.gct == null ? 1 : lin(st.gct, 300, 400), v: st => st.gct == null ? '--' : `${st.gct.toFixed(0)} ms` }];
-const RUN_TIPS = [
-  'Pair knee ke theek neeche land karo, shin seedhi khadi ho, aage pair mat phenko.',
-  'Pair hips ke neeche land karo: step thode chhote aur jaldi-jaldi lo.',
-  'Land karte waqt knee me halka sa mod rakho, seedhe pair par land mat karo.',
-  'Pair zameen se jaldi uthao, socho zameen garam hai: light aur quick feet.',
-  'Cadence ~5% badhao: 170 bpm ka playlist ya metronome lagakar daudo.',
-  'Upar kam uchhlo, aage badho: chhote aur jaldi steps lo.',
-  'Ankles se halka sa aage jhuko, chhati upar rakho.',
-  'Elbow lagbhag 90° par rakho, kandhe aur haath dheele.'];
-const RUN_GOOD = ['Landing par shin seedhi rahi.', 'Pair hips ke paas land hua.', 'Landing par knee me achha mod tha.', 'Pair zameen par kam der raha.',
-  'Cadence achhi hai.', 'Bounce kam hai, energy aage ja rahi hai.', 'Body ka aage jhukav sahi hai.', 'Haath relaxed aur 90° ke paas hain.'];
+  { id: 'r_shin', n: 'Shin vertical at landing', s: 'Shin vertical', f: st => lin(st.shin, 7, 16), v: st => `${st.shin.toFixed(0)}°` },
+  { id: 'r_under', n: 'Foot under hips', s: 'Foot under hips', f: st => lin(st.over, 15, 35), v: st => `${st.over.toFixed(0)} cm` },
+  { id: 'r_knee', n: 'Soft knee at landing', s: 'Soft knee', f: st => lin(st.kneeIC, 166, 177), v: st => `${st.kneeIC.toFixed(0)}°` },
+  { id: 'r_contact', n: 'Short ground contact', s: 'Quick contact', f: st => st.gct == null ? 1 : lin(st.gct, 300, 400), v: st => st.gct == null ? '--' : `${st.gct.toFixed(0)} ms` }];
 
 /* ================= state + UI ================= */
 let mode = 'run', exKey = 'hack', fmt = '45', file = null, A = null, Vision = null, landmarker = null, lmMode = null;
@@ -84,7 +85,6 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const PANEL = 310;
 
 if (/Instagram|FBAN|FBAV/i.test(navigator.userAgent)) $('igbar').hidden = false;
-$('byLink').href = CFG.instagram; $('byLink').textContent = `by ${CFG.handle} · Instagram par follow karo`;
 
 $('exChips').innerHTML = Object.entries(EX).map(([k, e]) => `<button class="chip" type="button" data-k="${k}" aria-pressed="${k === exKey}">${esc(e.name)}</button>`).join('');
 $('exChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; exKey = b.dataset.k;
@@ -92,12 +92,12 @@ $('exChips').addEventListener('click', e => { const b = e.target.closest('.chip'
 $('modes').addEventListener('click', e => { const b = e.target.closest('.mode'); if (!b) return; mode = b.dataset.m;
   for (const c of $('modes').children) c.setAttribute('aria-pressed', c === b);
   $('exBox').hidden = mode !== 'gym'; $('howGym').hidden = mode !== 'gym'; $('howRun').hidden = mode !== 'run'; });
-$('fmtChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; fmt = b.dataset.f;
+$('fmtChips').addEventListener('click', e => { const b = e.target.closest('.fmtb'); if (!b || exporting) return; fmt = b.dataset.f;
   for (const c of $('fmtChips').children) c.setAttribute('aria-pressed', c === b); setCanvas(); if (A) { layout(); draw(video.currentTime); } });
 function setCanvas() { cv.width = 1080; cv.height = fmt === '916' ? 1920 : 1350; $('stage').classList.toggle('tall', fmt === '916'); }
 
 function pickFile(f) {
-  if (!f || !(f.type || '').startsWith('video')) { status('Ye video file nahi hai. Koi video chuno.'); return; }
+  if (!f || !(f.type || '').startsWith('video')) { status(t('eNotVideo')); return; }
   file = f; $('fileName').textContent = f.name; $('goBtn').disabled = false; status('');
   if (video.src) URL.revokeObjectURL(video.src);
   video.src = URL.createObjectURL(f);
@@ -129,7 +129,7 @@ async function loadTracker() {
       lmMode = 'VIDEO'; return;
     } catch (e) { err = e; console.warn('tracker load failed', src.model, d, e); }
   }
-  throw new Error('Body tracker load nahi hua. Internet check karo aur page reload karo.');
+  fail('eTracker');
 }
 async function setMode(m) { if (lmMode !== m) { await landmarker.setOptions({ runningMode: m }); lmMode = m; } }
 
@@ -150,14 +150,13 @@ const dist = (p, q) => { let d = 0; for (const j of KEYJ) d += Math.hypot(p[j].x
 async function prepVideo() {
   if (video.readyState < 1) await once(video, 'loadedmetadata');
   try { await video.play(); video.pause(); } catch (e) { }
-  if (!video.videoWidth) throw new Error(HEVC_MSG);
+  if (!video.videoWidth) fail('eHevc');
   // some browsers open 10-bit / HEVC video but hand back black frames
   await seek(Math.min(video.duration / 2, 1));
   const c = document.createElement('canvas'); c.width = 64; c.height = 36; const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(video, 0, 0, 64, 36); const d = g.getImageData(0, 0, 64, 36).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
-  if (sum / (d.length / 4) / 3 < 4) throw new Error(HEVC_MSG);
+  if (sum / (d.length / 4) / 3 < 4) fail('eHevc');
 }
-const HEVC_MSG = 'Ye browser is video ko padh nahi pa raha (aksar 4K/HEVC/10-bit video ke saath hota hai). Camera me H.264 aur 1080p chuno, ya video ko 1080p MP4 me export karke daalo.';
 
 /* Gym: fixed square around the lifter, VIDEO mode */
 async function trackGym(FPS) {
@@ -165,8 +164,8 @@ async function trackGym(FPS) {
   const vw = video.videoWidth, vh = video.videoHeight, dur = Math.min(video.duration, 60), n = Math.max(2, Math.floor(dur * FPS));
   const side0 = Math.max(vw, vh), full = { x: (vw - side0) / 2, y: (vh - side0) / 2, side: side0 };
   const boxes = [];
-  for (let k = 0; k < 8; k++) { const t = Math.min(dur - .05, (k + .5) * dur / 8); await seek(t); const ps = detectIn(full); if (ps.length) boxes.push(bboxOf(biggest(ps))); status('Video me aapko dhoondh rahe hain…', .04 + .04 * k / 8); }
-  if (!boxes.length) throw new Error('Video me koi insaan nahi dikha. Side se, poori body frame me rakhkar shoot karo.');
+  for (let k = 0; k < 8; k++) { const tt = Math.min(dur - .05, (k + .5) * dur / 8); await seek(tt); const ps = detectIn(full); if (ps.length) boxes.push(bboxOf(biggest(ps))); status(t('finding'), .04 + .04 * k / 8); }
+  if (!boxes.length) fail('eNoPerson');
   const cx = (median(boxes.map(b => b[0])) + median(boxes.map(b => b[2]))) / 2, cy = (median(boxes.map(b => b[1])) + median(boxes.map(b => b[3]))) / 2;
   const side = Math.min(side0, Math.max(...boxes.map(b => Math.max(b[2] - b[0], b[3] - b[1]))) * 1.45);
   const roi = { x: cx - side / 2, y: cy - side / 2, side };
@@ -176,11 +175,11 @@ async function trackGym(FPS) {
     const ps = detectIn(roi); let pick = null;
     if (ps.length) { if (!prev) pick = biggest(ps); else { pick = ps.reduce((a, b) => dist(b, prev) < dist(a, prev) ? b : a); if (dist(pick, prev) > side * .2 && miss < 8) pick = null; } }
     if (pick) { prev = pick; miss = 0; } else miss++; raw.push(pick);
-    if (i % 3 === 0) { status(`Body track ho rahi hai… ${i + 1}/${n}${eta(t0, i, n)}`, .08 + .84 * i / n); await sleep(0); }
+    if (i % 3 === 0) { status(t('trackGym', { i: i + 1, n, eta: eta(t0, i, n) }), .08 + .84 * i / n); await sleep(0); }
   }
   return { raw, vw, vh, dur, n, FPS, t0: 0 };
 }
-function eta(t0, i, n) { if (i < 10) return ''; const s = (performance.now() - t0) / i * (n - i) / 1000; return ` · ~${s < 60 ? Math.ceil(s) + ' sec' : Math.ceil(s / 60) + ' min'} baaki`; }
+function eta(t0, i, n) { if (i < 10) return ''; const s = (performance.now() - t0) / i * (n - i) / 1000; return s < 60 ? t('etaS', { s: Math.ceil(s) }) : t('etaM', { m: Math.ceil(s / 60) }); }
 
 /* Running: square follows the runner, IMAGE mode, high frame rate */
 async function trackRun(FPS) {
@@ -197,7 +196,7 @@ async function trackRun(FPS) {
     if (!pick || (prev && dist(pick, prev) > (roi ? roi.side : side0) * .25)) { ps = detectIn(full); pick = choose(ps); if (pick && prev && dist(pick, prev) > side0 * .15) pick = null; }
     if (pick) { prev = pick; const b = bboxOf(pick); const s = Math.max(256, Math.max(b[2] - b[0], b[3] - b[1]) * 1.6); roi = { x: (b[0] + b[2]) / 2 - s / 2, y: (b[1] + b[3]) / 2 - s / 2, side: s }; }
     raw.push(pick);
-    if (i % 4 === 0) { status(`Har frame check ho raha hai… ${i + 1}/${n}${eta(t0, i, n)}`, .05 + .87 * i / n); await sleep(0); }
+    if (i % 4 === 0) { status(t('trackRun', { i: i + 1, n, eta: eta(t0, i, n) }), .05 + .87 * i / n); await sleep(0); }
   }
   // keep the longest stretch where the whole runner is inside the frame
   const okF = raw.map(p => { if (!p) return false; const b = bboxOf([p[0], ...KEYJ.map(j => p[j]), p[29], p[30], p[31], p[32]]);
@@ -207,7 +206,7 @@ async function trackRun(FPS) {
     if (i < n && okF[i]) { if (a < 0) a = i; gap = 0; }
     else if (a >= 0) { gap++; if (gap > 3 || i === n) { const e = i - gap; if (e - a > best[1] - best[0]) best = [a, e]; a = -1; gap = 0; } }
   }
-  if (best[1] - best[0] < FPS * 1.2) throw new Error('Runner kam se kam 1.5 second tak poora frame me nahi dikha. Camera thoda door rakho taaki poori body dikhe.');
+  if (best[1] - best[0] < FPS * 1.2) fail('eRunFrame');
   return { raw: raw.slice(best[0], best[1] + 1), vw, vh, dur: (best[1] - best[0] + 1) / FPS, n: best[1] - best[0] + 1, FPS, t0: best[0] / FPS };
 }
 
@@ -234,7 +233,7 @@ const SIDES = { L: { sh: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27,
 /* ================= gym analysis ================= */
 function analyzeGym(T, hcm) {
   const cfg = EX[exKey], { raw, n, FPS } = T;
-  if (raw.filter(Boolean).length < n * .4) throw new Error('Is video me ek jagah exercise karti body nahi mili. Running video hai to upar RUNNING chuno. Gym video hai to side se, poori body frame me rakhkar shoot karo.');
+  if (raw.filter(Boolean).length < n * .4) fail('eGymBody');
   let vl = 0, vr = 0; for (const p of raw) if (p) { for (const k of Object.values(SIDES.L)) vl += p[k].v; for (const k of Object.values(SIDES.R)) vr += p[k].v; }
   const I = vl >= vr ? SIDES.L : SIDES.R;
   const P = cleanTracks(T, { ...I, nose: 0 }, 1);
@@ -255,7 +254,7 @@ function analyzeGym(T, hcm) {
   const pos = M.map(p => ((p[0] - mx) * ux + (p[1] - my) * uy) * cmpx);
   const vel = avgN(pos.map((v, i) => (pos[Math.min(n - 1, i + 1)] - pos[Math.max(0, i - 1)]) / ((Math.min(n - 1, i + 1) - Math.max(0, i - 1)) / FPS) / 100), 1);
   const Ang = S[cfg.prim], lo5 = pct(Ang, .05), hi95 = pct(Ang, .95), rg = hi95 - lo5;
-  if (rg < 20) throw new Error(`Reps nahi mile. Check karo ki sahi exercise chuni hai aur camera side se hai. Running video hai to upar RUNNING chuno.`);
+  if (rg < 20) fail('eNoReps');
   const lo = lo5 + .4 * rg, hi = hi95 - .4 * rg, bots = []; let st = 'ext', mi = 0;
   for (let i = 0; i < n; i++) { if (st === 'ext' && Ang[i] < lo) { st = 'con'; mi = i; } if (st === 'con') { if (Ang[i] < Ang[mi]) mi = i; if (Ang[i] > hi) { bots.push(mi); st = 'ext'; } } }
   if (st === 'con' && Ang[n - 1] - Ang[mi] > .25 * rg) bots.push(mi);
@@ -277,7 +276,7 @@ function analyzeGym(T, hcm) {
       drop: Math.min(Ang[pt], Ang[nt]) - Ang[b] };
   });
   const reps = reps0.filter(r => r.drop >= .45 * rg && (r.b - r.a) / FPS >= .25 && (r.z - r.b) / FPS >= .25);
-  if (!reps.length) throw new Error('Is video me poore reps nahi mile.');
+  if (!reps.length) fail('eNoFull');
   const best = Math.min(...reps.map(r => r.minA)), medCon = median(reps.map(r => r.con));
   for (const r of reps) { r.tempo = Math.abs(r.con - medCon) / (medCon || 1); r.cr = cfg.checks.map(c => c.f(r, best)); r.vals = cfg.checks.map(c => c.v(r, best));
     r.score = Math.round(100 * r.cr.reduce((s, v) => s + v, 0) / r.cr.length); }
@@ -292,7 +291,7 @@ function analyzeGym(T, hcm) {
 /* ================= running analysis ================= */
 function analyzeRun(T, hcm) {
   const { raw, n, FPS } = T;
-  if (raw.filter(Boolean).length < n * .5) throw new Error('Runner zyada frames me saaf nahi dikha. Tripod par side se shoot karo, poori body frame me ho.');
+  if (raw.filter(Boolean).length < n * .5) fail('eRunBody');
   const names = { nose: 0 }; for (const s of 'LR') for (const [k, j] of Object.entries(SIDES[s])) names[k + s] = j;
   const P = cleanTracks(T, names, 2);
   const mid = k => P[k + 'L'].map((p, i) => [(p[0] + P[k + 'R'][i][0]) / 2, (p[1] + P[k + 'R'][i][1]) / 2]);
@@ -302,7 +301,7 @@ function analyzeRun(T, hcm) {
   const dirx = Math.sign(HIP[n - 1][0] - HIP[0][0]) || 1;
   const hv = HIP.map((p, i) => (HIP[Math.min(n - 1, i + 1)][0] - HIP[Math.max(0, i - 1)][0]) / ((Math.min(n - 1, i + 1) - Math.max(0, i - 1)) / FPS) * cmpx / 100 * dirx);
   const speed = median(hv);
-  if (!(speed > .8)) throw new Error('Runner frame me aage badhta nahi dikha. Gym video hai to upar GYM chuno. Running ke liye camera fixed rakho aur uske saamne se daudte hue nikal jao.');
+  if (!(speed > .8)) fail('eRunMove');
   const knee = {}, elbow = {};
   for (const s of 'LR') { knee[s] = avgN(P['hip' + s].map((_, i) => ang(P['hip' + s][i], P['knee' + s][i], P['ankle' + s][i])), 2); elbow[s] = avgN(P['sh' + s].map((_, i) => ang(P['sh' + s][i], P['elbow' + s][i], P['wrist' + s][i])), 2); }
   const lean = avgN(SH.map((p, i) => Math.atan2((p[0] - HIP[i][0]) * dirx, HIP[i][1] - p[1]) * 180 / Math.PI), 3);
@@ -330,7 +329,7 @@ function analyzeRun(T, hcm) {
     }
     i = j;
   }
-  if (steps.length < 2) throw new Error('Kam se kam 2 poori landings chahiye. 5–10 second ka video do jisme aap camera ke saamne se daudte hue nikalo.');
+  if (steps.length < 2) fail('eRun2');
   const ics = steps.map(s => s.ic), stepT = median(ics.slice(1).map((v, i) => (v - ics[i]) / FPS / 2));
   const cad = 60 / stepT, stepLen = speed * stepT;
   const vos = ics.slice(1).map((b, i) => { let mn = 1e9, mx = -1e9; for (let k = ics[i]; k <= b; k++) { mn = Math.min(mn, HIP[k][1]); mx = Math.max(mx, HIP[k][1]); } return (mx - mn) * cmpx; });
@@ -338,12 +337,12 @@ function analyzeRun(T, hcm) {
   const leanM = median(lean), elb = median([...elbow.L, ...elbow.R]);
   for (const st of steps) { st.cr = RUN_STEP.map(c => c.f(st)); st.vals = RUN_STEP.map(c => c.v(st)); st.score = Math.round(100 * st.cr.reduce((a, b) => a + b, 0) / 4); }
   const overall = [
-    { n: 'Cadence 165+', c: lin(cad, 168, 148), v: `${cad.toFixed(0)} spm` },
-    { n: 'Low bounce', c: lin(vo, 9, 13), v: `${vo.toFixed(1)} cm` },
-    { n: 'Slight forward lean', c: leanM >= 2 && leanM <= 12 ? 1 : leanM < 2 ? lin(leanM, 2, -6) : lin(leanM, 12, 20), v: `${leanM.toFixed(0)}°` },
-    { n: 'Relaxed arms', c: elb >= 70 && elb <= 110 ? 1 : elb < 70 ? lin(elb, 70, 45) : lin(elb, 110, 140), v: `${elb.toFixed(0)}°` }];
+    { id: 'r_cad', n: 'Cadence 165+', c: lin(cad, 168, 148), v: `${cad.toFixed(0)} spm` },
+    { id: 'r_bounce', n: 'Low bounce', c: lin(vo, 9, 13), v: `${vo.toFixed(1)} cm` },
+    { id: 'r_lean', n: 'Slight forward lean', c: leanM >= 2 && leanM <= 12 ? 1 : leanM < 2 ? lin(leanM, 2, -6) : lin(leanM, 12, 20), v: `${leanM.toFixed(0)}°` },
+    { id: 'r_arms', n: 'Relaxed arms', c: elb >= 70 && elb <= 110 ? 1 : elb < 70 ? lin(elb, 70, 45) : lin(elb, 110, 140), v: `${elb.toFixed(0)}°` }];
   const stepAvg = RUN_STEP.map((c, j) => steps.reduce((s, st) => s + st.cr[j], 0) / steps.length);
-  const checks = [...RUN_STEP.map((c, j) => ({ n: c.s, c: stepAvg[j] })), ...overall.map(o => ({ n: o.n, c: o.c, v: o.v }))];
+  const checks = [...RUN_STEP.map((c, j) => ({ id: c.id, n: c.s, c: stepAvg[j] })), ...overall.map(o => ({ id: o.id, n: o.n, c: o.c, v: o.v }))];
   const total = Math.round(.6 * (steps.reduce((s, st) => s + st.score, 0) / steps.length) + .4 * 100 * overall.reduce((s, o) => s + o.c, 0) / 4);
   const order = checks.map((c, j) => j).sort((a, b) => checks[b].c - checks[a].c);
   const bodyH = median(P.nose.map((p, i) => Math.max(P.ankleL[i][1], P.ankleR[i][1]) - p[1])) * 1.12;
@@ -374,16 +373,16 @@ const tp = (p, f) => [p[0] * L.s + oxAt(f), p[1] * L.s + L.oy];
 function interp(arr, f) { const i = Math.max(0, Math.min(A.n - 1, Math.floor(f))), j = Math.min(A.n - 1, i + 1), t = Math.max(0, Math.min(1, f - i)), a = arr[i], b = arr[j];
   return Array.isArray(a) ? [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] : a + (b - a) * t; }
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
-function txt(s, x, y, size, o = {}) { ctx.font = `${o.w || 400} ${size}px ${o.f || '"Fira Sans",sans-serif'}`; ctx.fillStyle = o.c || C.w; ctx.textAlign = o.a || 'left'; ctx.fillText(s, x, y); return ctx.measureText(s).width; }
-function pill(label, x, y, col, size = 24) { ctx.font = `600 ${size}px "Fira Sans",sans-serif`; const w = ctx.measureText(label).width + 22;
+function txt(s, x, y, size, o = {}) { ctx.font = `${o.w || 400} ${size}px ${o.f || FONT}`; ctx.fillStyle = o.c || C.w; ctx.textAlign = o.a || 'left'; ctx.fillText(s, x, y); return ctx.measureText(s).width; }
+function pill(label, x, y, col, size = 24) { ctx.font = `600 ${size}px ${FONT}`; const w = ctx.measureText(label).width + 22;
   x = Math.max(6, Math.min(cv.width - PANEL - w - 6, x)); rr(x, y - size, w, size + 10, (size + 10) / 2); ctx.fillStyle = 'rgba(12,13,16,.82)'; ctx.fill();
   ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); txt(label, x + 11, y + 1, size, { w: 600, c: col }); }
 function segm(pts, col, w) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p));
   ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = w + 5; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
 function dot(p) { ctx.beginPath(); ctx.arc(p[0], p[1], 9, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#0c0d10'; ctx.stroke(); }
-function wrap(s, maxW, size) { ctx.font = `600 ${size}px "Fira Sans",sans-serif`; const out = []; let line = '';
+function wrap(s, maxW, size) { ctx.font = `600 ${size}px ${FONT}`; const out = []; let line = '';
   for (const wd of s.split(' ')) { const t = line ? line + ' ' + wd : wd; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = wd; } else line = t; } if (line) out.push(line); return out; }
-function watermark() { const H = cv.height; ctx.font = '600 22px "Fira Sans",sans-serif'; const s = `Form Check · ${CFG.handle}`, w = ctx.measureText(s).width + 28;
+function watermark() { const H = cv.height; ctx.font = `600 22px ${FONT}`; const s = `Form Check · ${CFG.handle}`, w = ctx.measureText(s).width + 28;
   rr(20, H - 70, w, 44, 12); ctx.fillStyle = 'rgba(12,13,16,.72)'; ctx.fill(); txt(s, 34, H - 41, 22, { w: 600 }); }
 function tipBox(lines, label) { const W = cv.width, H = cv.height, x0 = W - PANEL + 20, pw = PANEL - 40, ty = H - 172;
   rr(x0, ty, pw, 152, 12); ctx.fillStyle = 'rgba(255,210,77,.14)'; ctx.fill(); txt(label, x0 + 14, ty + 30, 17, { w: 600, c: C.yel });
@@ -395,8 +394,8 @@ function scoreCard(label, score, x0, pw, y) { rr(x0, y, pw, 124, 12); ctx.fillSt
   else { const w = txt(String(score), x0 + 16, y + 110, 84, { f: 'Anton,Impact', c: scol(score) }); txt('/100', x0 + 26 + w, y + 108, 24, { w: 600, c: C.g }); } }
 
 /* --- gym frame --- */
-function drawGym(t) {
-  const W = cv.width, H = cv.height, f = Math.max(0, Math.min(A.n - 1, (t - A.t0) * A.FPS)), cfg = A.cfg;
+function drawGym(tm) {
+  const W = cv.width, H = cv.height, f = Math.max(0, Math.min(A.n - 1, (tm - A.t0) * A.FPS)), cfg = A.cfg;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.drawImage(video, L.ox, L.oy, A.vw * L.s, A.vh * L.s);
   let cur = null, last = null; A.reps.forEach((r, i) => { if (r.a <= f && f <= r.z) cur = i; if (r.z < f) last = i; });
   let main = C.w, post = C.w;
@@ -445,12 +444,12 @@ function drawGym(t) {
     if (last != null) { const v2 = R[last].cr[j]; [mk, mc] = v2 >= .99 ? ['✓', C.ok] : v2 >= .6 ? ['~', C.yel] : ['✗', C.bad]; }
     txt(mk, x0, yy, 21, { w: 800, c: mc }); txt(c.n, x0 + 26, yy, 18, { c: last != null ? C.w : C.g });
     if (last != null) txt(R[last].vals[j], x1, yy, 15, { c: C.g, a: 'right' }); });
-  tipBox(wrap(cfg.checks[A.fixI].tip, pw - 28, 19), 'MAIN FIX');
+  tipBox(wrap(cTip(cfg.checks[A.fixI]), pw - 28, 19), t('mainFix'));
 }
 
 /* --- running frame --- */
-function drawRun(t, view) {
-  const W = cv.width, H = cv.height, f = Math.max(0, Math.min(A.n - 1, (t - A.t0) * A.FPS)), ox = oxAt(f);
+function drawRun(tm, view) {
+  const W = cv.width, H = cv.height, f = Math.max(0, Math.min(A.n - 1, (tm - A.t0) * A.FPS)), ox = oxAt(f);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.drawImage(video, ox, L.oy, A.vw * L.s, A.vh * L.s);
   const N = A.NEAR, F = A.FAR, J = {}, Q = {};
   for (const k of ['sh', 'elbow', 'wrist', 'hip', 'knee', 'ankle', 'heel', 'toe']) { J[k] = tp(interp(A.P[k + N], f), f); Q[k] = tp(interp(A.P[k + F], f), f); }
@@ -503,11 +502,11 @@ function drawRun(t, view) {
     [['Shin angle', `${st.shin.toFixed(0)}°`], ['Foot ahead of hips', `${st.over.toFixed(0)} cm`], ['Knee at landing', `${st.kneeIC.toFixed(0)}°`],
      ['Contact time', st.gct ? `${st.gct.toFixed(0)} ms` : '--'], ['Foot strike', st.strike]]
       .forEach(([a, b], j) => { txt(a, x0, y + 40 + j * 32, 18, { c: C.g }); txt(b, x1, y + 40 + j * 32, 20, { w: 600, a: 'right' }); }); }
-  else { txt('Landing details', x0, y, 21, { w: 600, c: C.g }); txt('har landing par dikhega', x0, y + 38, 18, { c: C.g }); }
+  else { txt('Landing details', x0, y, 21, { w: 600, c: C.g }); txt(t('landNote'), x0, y + 38, 18, { c: C.g }); }
   y = 790; txt('8 form checks', x0, y, 19, { w: 600 });
   A.checks.forEach((c, j) => { const yy = y + 33 + j * 29, [mk, mc] = c.c >= .9 ? ['✓', C.ok] : c.c >= .6 ? ['~', C.yel] : ['✗', C.bad];
     txt(mk, x0, yy, 21, { w: 800, c: mc }); txt(c.n, x0 + 26, yy, 18); txt(String(Math.round(c.c * 100)), x1, yy, 16, { w: 600, c: C.g, a: 'right' }); });
-  tipBox(wrap(RUN_TIPS[A.fixI], pw - 28, 19), 'MAIN FIX');
+  tipBox(wrap(cTip(A.checks[A.fixI]), pw - 28, 19), t('mainFix'));
 }
 
 /* --- end card --- */
@@ -515,135 +514,178 @@ function drawEnd(p) {
   const W = cv.width, H = cv.height;
   ctx.fillStyle = `rgba(12,13,16,${Math.min(1, p * 3) * .92})`; ctx.fillRect(0, 0, W, H);
   const a = Math.min(1, p * 3); ctx.globalAlpha = a;
-  const sc = A.total, label = A.kind === 'run' ? 'RUNNING FORM SCORE' : `${A.cfg.name.toUpperCase()} SCORE`;
+  const sc = A.total, label = (A.kind === 'run' ? 'RUNNING FORM' : A.cfg.name.toUpperCase()) + ' ' + t('endScore');
   txt(label, W / 2, H * .3, 44, { f: 'Anton,Impact', a: 'center', c: C.g });
   txt(String(sc), W / 2, H * .3 + 220, 230, { f: 'Anton,Impact', a: 'center', c: scol(sc) });
   txt('/100', W / 2, H * .3 + 290, 40, { w: 600, a: 'center', c: C.g });
-  txt('Apna form check karo, free', W / 2, H * .66, 40, { w: 800, a: 'center' });
-  txt(`Link: ${CFG.handle} ki bio me`, W / 2, H * .66 + 60, 34, { w: 600, a: 'center', c: C.cy });
+  txt(t('endLine1'), W / 2, H * .66, 40, { w: 800, a: 'center' });
+  txt(t('endLine2', { h: CFG.handle }), W / 2, H * .66 + 60, 34, { w: 600, a: 'center', c: C.cy });
   txt(CFG.hashtag, W / 2, H * .66 + 120, 30, { w: 600, a: 'center', c: C.g });
   ctx.globalAlpha = 1;
 }
 
 /* ================= playback / export ================= */
 const view = { phase: 'idle', freeze: null, endP: 0 };
-function draw(t) { if (!A) return; if (A.kind === 'gym') drawGym(t); else drawRun(t, view); if (view.phase === 'end') drawEnd(view.endP); }
-let running = false, stopReq = false;
+function draw(tm) { if (!A) return; if (A.kind === 'gym') drawGym(tm); else drawRun(tm, view); if (view.phase === 'end') drawEnd(view.endP); }
+let running = false, stopReq = false, paused = false, exporting = false;
 function loop() { if (!running) return; draw(video.currentTime); requestAnimationFrame(loop); }
+const frame = () => new Promise(r => requestAnimationFrame(r));
+async function holdWhilePaused() { while (paused && !stopReq) await sleep(60); }
 async function playRange(rate, freezes) {
   await seek(A.t0); video.playbackRate = rate; let fi = 0;
   await video.play();
   while (true) {
-    await new Promise(r => requestAnimationFrame(r));
+    await frame();
     if (stopReq) { video.pause(); return; }
-    const t = video.currentTime;
-    if (freezes && fi < freezes.length && t >= freezes[fi]) {
-      video.pause(); view.freeze = fi; await sleep(950); view.freeze = null; fi++; if (stopReq) return; await video.play();
+    if (paused) { video.pause(); await holdWhilePaused(); if (stopReq) return; await video.play(); }
+    const tm = video.currentTime;
+    if (freezes && fi < freezes.length && tm >= freezes[fi]) {
+      video.pause(); view.freeze = fi; let held = 0;
+      while (held < 950 && !stopReq) { await sleep(50); if (!paused) held += 50; }
+      view.freeze = null; fi++; if (stopReq) return; await video.play();
     }
-    if (video.ended || t >= A.t0 + A.dur - .02) { video.pause(); return; }
+    if (video.ended || tm >= A.t0 + A.dur - .02) { video.pause(); return; }
   }
 }
-async function sequence() {
-  running = true; stopReq = false; requestAnimationFrame(loop);
+async function sequence(onProgress) {
+  running = true; stopReq = false; paused = false; setPlayUI(); requestAnimationFrame(loop);
   try {
     view.phase = 'real'; await playRange(1, null);
     if (A.kind === 'run' && !stopReq) { view.phase = 'slow'; await playRange(.5, A.steps.map(s => A.t0 + s.ic / A.FPS)); }
-    if (!stopReq) { view.phase = 'end'; const t0 = performance.now(); while (performance.now() - t0 < 1800 && !stopReq) { view.endP = (performance.now() - t0) / 1800; await new Promise(r => requestAnimationFrame(r)); } }
-  } finally { video.playbackRate = 1; running = false; view.phase = 'idle'; view.freeze = null; }
+    if (!stopReq) { view.phase = 'end'; let el = 0; while (el < 1800 && !stopReq) { const t0 = performance.now(); await frame(); if (!paused) el += performance.now() - t0; view.endP = el / 1800; } }
+  } finally { video.playbackRate = 1; running = false; paused = false; view.freeze = null; setPlayUI(); }
 }
-$('playBtn').addEventListener('click', async () => {
-  if (exporting) return;
-  if (running) { stopReq = true; return; }
-  $('playBtn').textContent = '■ Roko'; await sequence(); $('playBtn').textContent = '▶ Preview chalao'; await seek(A.t0); view.phase = A.kind === 'run' ? 'real' : 'idle'; draw(A.t0);
-});
+async function resetView() { view.phase = A.kind === 'run' ? 'real' : 'idle'; await seek(A.t0); draw(A.t0); }
+function setPlayUI() {
+  const playing = running && !paused;
+  $('stage').classList.toggle('playing', playing);
+  $('playBtn').textContent = playing ? `❚❚ ${t('pause')}` : `▶ ${t('play')}`;
+  $('bigPlay').textContent = playing ? '❚❚' : '▶'; $('bigPlay').setAttribute('aria-label', playing ? t('pause') : t('play'));
+  $('playBtn').disabled = exporting; $('bigPlay').disabled = exporting;
+}
+async function togglePlay() {
+  if (!A || exporting) return;
+  if (running) { paused = !paused; setPlayUI(); return; }
+  await sequence(); if (!exporting) await resetView();
+}
+$('playBtn').addEventListener('click', togglePlay);
+$('bigPlay').addEventListener('click', togglePlay);
+$('ctrl').addEventListener('click', e => { if (e.target === $('ctrl')) togglePlay(); });
 
-let exporting = false, lastBlob = null, lastName = '';
-async function exportVideo() {
-  if (exporting || running) return; exporting = true; const btn = $('expBtn'), es = $('expStatus'); btn.disabled = true; let tick;
+// planned length of the coach video, for the progress bar
+const plannedSec = () => A.dur + (A.kind === 'run' ? A.dur * 2 + A.steps.length * .95 : 0) + 1.8;
+let lastBlob = null, lastName = '', lastFmt = null;
+async function makeVideo() {
+  if (!cv.captureStream || !window.MediaRecorder) throw new UErr(t('noRecord'));
+  if (running) { stopReq = true; while (running) await sleep(30); }
+  exporting = true; setPlayUI(); $('dlBtn').disabled = true; $('rec').hidden = false;
+  let tick;
   try {
-    if (!cv.captureStream || !window.MediaRecorder) throw new Error('Is browser me video record nahi hota. Chrome ya Safari me kholo.');
     const types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
-    const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+    const mime = types.find(x => MediaRecorder.isTypeSupported(x)) || '';
     const stream = cv.captureStream(30), rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 9e6 }), chunks = [];
     rec.ondataavailable = e => e.data.size && chunks.push(e.data); const stopped = new Promise(r => rec.onstop = r);
     await seek(A.t0); draw(A.t0); rec.start(250);
-    const t0 = performance.now(); tick = setInterval(() => { es.textContent = `Video ban rahi hai… ${Math.round((performance.now() - t0) / 1000)} sec (ye tab khula rakho)`; }, 400);
-    await sequence(); await sleep(200); rec.stop(); await stopped; clearInterval(tick);
+    const t0 = performance.now(), tot = plannedSec();
+    const upd = () => { const el = (performance.now() - t0) / 1000; $('recTxt').textContent = t('making', { s: Math.min(Math.round(el), Math.round(tot)), t: Math.round(tot) }); $('recFill').style.width = Math.min(100, el / tot * 100) + '%'; };
+    upd(); tick = setInterval(upd, 300);
+    await sequence(); await sleep(200); rec.stop(); await stopped;
     const ext = (rec.mimeType || mime).includes('mp4') ? 'mp4' : 'webm';
-    lastBlob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
-    lastName = `form-check-${A.kind === 'run' ? 'running' : exKey}-${A.total}.${ext}`;
-    es.textContent = `Ready: ${(lastBlob.size / 1e6).toFixed(1)} MB ${ext.toUpperCase()}` + (ext === 'webm' ? ' · Is browser ne WebM banaya. Instagram ke liye Chrome (naya) ya Safari me MP4 milega.' : '');
-    $('shareRow').hidden = false;
+    lastBlob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' }); lastFmt = fmt;
+    lastName = `form-check-${A.kind === 'run' ? 'running' : exKey}-${A.total}-${fmt === '916' ? '9x16' : '4x5'}.${ext}`;
+    $('recTxt').textContent = t('ready', { mb: (lastBlob.size / 1e6).toFixed(1), ext: ext.toUpperCase() }) + (ext === 'webm' ? ' · ' + t('webm') : '');
+    $('recFill').style.width = '100%'; setTimeout(() => { if (!exporting) $('rec').hidden = true; }, 5000);
     $('shareBtn').hidden = !(navigator.canShare && navigator.canShare({ files: [new File([lastBlob], lastName, { type: lastBlob.type })] }));
-  } catch (e) { es.textContent = e.message || String(e); }
-  finally { clearInterval(tick); exporting = false; btn.disabled = false; await seek(A.t0); draw(A.t0); }
+  } finally { clearInterval(tick); exporting = false; $('dlBtn').disabled = false; setPlayUI(); await resetView(); }
 }
-function download() { if (!lastBlob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(lastBlob); a.download = lastName; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
-async function share() { try { await navigator.share({ files: [new File([lastBlob], lastName, { type: lastBlob.type })], text: caption() }); } catch (e) { } }
+function saveBlob() { const a = document.createElement('a'); a.href = URL.createObjectURL(lastBlob); a.download = lastName; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+$('dlBtn').addEventListener('click', async () => {
+  if (!A || exporting) return;
+  try { if (!lastBlob || lastFmt !== fmt) await makeVideo(); saveBlob(); }
+  catch (e) { $('rec').hidden = false; $('recTxt').textContent = e.message || String(e); }
+});
+$('shareBtn').addEventListener('click', async () => {
+  if (!lastBlob) return;
+  try { await navigator.share({ files: [new File([lastBlob], lastName, { type: lastBlob.type })], text: caption() }); }
+  catch (e) { if (e && e.name !== 'AbortError') { $('recTxt').textContent = t('shareFail'); } }
+});
 function caption() {
-  const what = A.kind === 'run' ? 'running form' : `${A.cfg.name} form`;
-  return `Mera ${what} score: ${A.total}/100\nCheck kiya ${CFG.handle} ke free Form Check tool se. Aap bhi try karo, link unki bio me.\n${CFG.hashtag} #fitness #gym #running`;
+  const what = A.kind === 'run' ? t('whatRun') : t('whatGym', { ex: A.cfg.name });
+  return t('caption', { what, s: A.total, h: CFG.handle, tag: CFG.hashtag });
 }
 
 /* ================= results ================= */
+const tdCol = v => v >= .99 ? 'var(--ok)' : v >= .6 ? 'var(--yel)' : 'var(--bad)';
 function showResults() {
   let head, body;
   if (A.kind === 'gym') {
     const { cfg, reps, strong, fixI } = A, loss = reps.length > 1 && reps[0].mean ? Math.round((reps.at(-1).mean / reps[0].mean - 1) * 100) : 0;
-    head = `<div class="res-top"><div class="big" style="color:${scol(A.total)}">${A.total}</div><div><h2 style="font-size:32px">${esc(cfg.name)} · ${reps.length} reps</h2>
-      <div class="sub">Average score 100 me se · pehle se aakhri rep tak speed: ${loss > 0 ? '+' : ''}${loss}%</div></div></div>
-      <div class="pills">${reps.map((r, i) => `<div class="pl"><b style="color:${scol(r.score)}">${r.score}</b><span>rep ${i + 1}</span></div>`).join('')}</div>`;
-    body = `<div class="grid2"><div class="box"><h3>Achhi baatein</h3>${strong.length ? strong.map(j => `<p class="ok">✓ ${esc(cfg.checks[j].good)}</p>`).join('') : '<p>Basics steady hone par yahan strong points dikhenge.</p>'}</div>
-      <div class="box"><h3>Sabse zaroori fix</h3><p class="bad">${esc(cfg.checks[fixI].n)}</p><p>${esc(cfg.checks[fixI].tip)}</p></div></div>
-      <div class="scroll"><table><thead><tr><th>Rep</th><th>Score</th>${cfg.checks.map(c => `<th>${esc(c.n)}</th>`).join('')}</tr></thead><tbody>
-      ${reps.map((r, i) => `<tr><td>${i + 1}</td><td style="color:${scol(r.score)};font-weight:600">${r.score}</td>${r.vals.map((v, j) => `<td style="color:${r.cr[j] >= .99 ? 'var(--ok)' : r.cr[j] >= .6 ? 'var(--yel)' : 'var(--bad)'}">${esc(v)}</td>`).join('')}</tr>`).join('')}
+    head = `<div class="res-top"><div class="big" style="color:${scol(A.total)}">${A.total}</div><div><h2 style="font-size:32px">${esc(cfg.name)} · ${reps.length} ${esc(t('reps'))}</h2>
+      <div class="sub">${esc(t('avgSub', { p: (loss > 0 ? '+' : '') + loss }))}</div></div></div>
+      <div class="pills">${reps.map((r, i) => `<div class="pl"><b style="color:${scol(r.score)}">${r.score}</b><span>${esc(t('rep'))} ${i + 1}</span></div>`).join('')}</div>`;
+    body = `<div class="grid2"><div class="box"><h3>${esc(t('good'))}</h3>${strong.length ? strong.map(j => `<p class="ok">✓ ${esc(cGood(cfg.checks[j]))}</p>`).join('') : `<p>${esc(t('noneStrong'))}</p>`}</div>
+      <div class="box"><h3>${esc(t('fix'))}</h3><p class="bad">${esc(cName(cfg.checks[fixI]))}</p><p>${esc(cTip(cfg.checks[fixI]))}</p></div></div>
+      <div class="scroll"><table><thead><tr><th>${esc(t('rep'))}</th><th>${esc(t('score'))}</th>${cfg.checks.map(c => `<th>${esc(cName(c))}</th>`).join('')}</tr></thead><tbody>
+      ${reps.map((r, i) => `<tr><td>${i + 1}</td><td style="color:${scol(r.score)};font-weight:600">${r.score}</td>${r.vals.map((v, j) => `<td style="color:${tdCol(r.cr[j])}">${esc(v)}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>`;
   } else {
     const pm = Math.floor(A.pace), ps = Math.round((A.pace - pm) * 60) % 60;
-    head = `<div class="res-top"><div class="big" style="color:${scol(A.total)}">${A.total}</div><div><h2 style="font-size:32px">Running form · ${A.steps.length} landings</h2>
-      <div class="sub">Camera ki taraf wale pair ki landings measure hui hain</div></div></div>
-      <div class="pills">${[['Pace', `${pm}:${String(ps).padStart(2, '0')}/km`], ['Cadence', `${A.cad.toFixed(0)} spm`], ['Step', `${A.stepLen.toFixed(2)} m`],
-        ['Contact', A.gct ? `${A.gct.toFixed(0)} ms` : '--'], ['Bounce', `${A.vo.toFixed(1)} cm`], ['Lean', `${A.leanM.toFixed(0)}°`]]
-        .map(([a, b]) => `<div class="pl"><b style="font-size:22px">${esc(b)}</b><span>${a}</span></div>`).join('')}</div>`;
-    body = `<div class="grid2"><div class="box"><h3>Achhi baatein</h3>${A.strong.length ? A.strong.map(j => `<p class="ok">✓ ${esc(RUN_GOOD[j])}</p>`).join('') : '<p>Basics steady hone par yahan strong points dikhenge.</p>'}</div>
-      <div class="box"><h3>Sabse zaroori fix</h3><p class="bad">${esc(A.checks[A.fixI].n)}</p><p>${esc(RUN_TIPS[A.fixI])}</p></div></div>
-      <div class="scroll"><table><thead><tr><th>Landing</th><th>Score</th>${RUN_STEP.map(c => `<th>${esc(c.n)}</th>`).join('')}<th>Foot strike</th></tr></thead><tbody>
-      ${A.steps.map((s, i) => `<tr><td>${i + 1}</td><td style="color:${scol(s.score)};font-weight:600">${s.score}</td>${s.vals.map((v, j) => `<td style="color:${s.cr[j] >= .99 ? 'var(--ok)' : s.cr[j] >= .6 ? 'var(--yel)' : 'var(--bad)'}">${esc(v)}</td>`).join('')}<td>${esc(s.strike)}</td></tr>`).join('')}
+    head = `<div class="res-top"><div class="big" style="color:${scol(A.total)}">${A.total}</div><div><h2 style="font-size:32px">${esc(t('runTitle'))} · ${A.steps.length} ${esc(t('landings'))}</h2>
+      <div class="sub">${esc(t('nearNote'))}</div></div></div>
+      <div class="pills">${[['pace', `${pm}:${String(ps).padStart(2, '0')}/km`], ['cadence', `${A.cad.toFixed(0)} spm`], ['step', `${A.stepLen.toFixed(2)} m`],
+        ['contact', A.gct ? `${A.gct.toFixed(0)} ms` : '--'], ['bounce', `${A.vo.toFixed(1)} cm`], ['lean', `${A.leanM.toFixed(0)}°`]]
+        .map(([k, b]) => `<div class="pl"><b style="font-size:22px">${esc(b)}</b><span>${esc(t(k))}</span></div>`).join('')}</div>`;
+    body = `<div class="grid2"><div class="box"><h3>${esc(t('good'))}</h3>${A.strong.length ? A.strong.map(j => `<p class="ok">✓ ${esc(cGood(A.checks[j]))}</p>`).join('') : `<p>${esc(t('noneStrong'))}</p>`}</div>
+      <div class="box"><h3>${esc(t('fix'))}</h3><p class="bad">${esc(cName(A.checks[A.fixI]))}</p><p>${esc(cTip(A.checks[A.fixI]))}</p></div></div>
+      <div class="scroll"><table><thead><tr><th>${esc(t('landing'))}</th><th>${esc(t('score'))}</th>${RUN_STEP.map(c => `<th>${esc(cName(c))}</th>`).join('')}<th>${esc(t('strike'))}</th></tr></thead><tbody>
+      ${A.steps.map((s, i) => `<tr><td>${i + 1}</td><td style="color:${scol(s.score)};font-weight:600">${s.score}</td>${s.vals.map((v, j) => `<td style="color:${tdCol(s.cr[j])}">${esc(v)}</td>`).join('')}<td>${esc(s.strike)}</td></tr>`).join('')}
       </tbody></table></div>`;
   }
   $('results').innerHTML = head + body + `
-    <button class="go alt" id="expBtn" type="button">Coach video banao (${cv.width}×${cv.height})</button>
-    <div class="status" id="expStatus" role="status"></div>
-    <div id="shareRow" hidden>
-      <div class="share"><button class="ghost" id="dlBtn" type="button">⬇ Download</button><button class="ghost" id="shareBtn" type="button">↗ Share karo</button><button class="ghost" id="capBtn" type="button">Caption copy karo</button></div>
-      <div class="cap" id="capTxt"></div>
-      <p class="note">Post karte waqt ${esc(CFG.handle)} ko tag karo, best videos story par repost honge.</p>
-    </div>`;
+    <div class="sec"><p class="lbl">${esc(t('capTitle'))}</p><div class="cap" id="capTxt"></div>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="capBtn" type="button">${esc(t('copy'))}</button></div>
+    <p class="note">${esc(t('tagNote', { h: CFG.handle }))}</p></div>`;
   $('results').hidden = false;
   $('capTxt').textContent = caption();
-  $('expBtn').addEventListener('click', exportVideo); $('dlBtn').addEventListener('click', download); $('shareBtn').addEventListener('click', share);
-  $('capBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText(caption()); $('capBtn').textContent = 'Copied ✓'; } catch (e) { $('capBtn').textContent = 'Upar se copy karo'; } });
+  $('capBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText(caption()); $('capBtn').textContent = t('copied'); } catch (e) { $('capBtn').textContent = t('copyFail'); } });
 }
+
+/* ================= language switch ================= */
+function applyLang() {
+  document.documentElement.lang = lang === 'en' ? 'en' : lang === 'hi' ? 'hi' : 'hi-Latn';
+  for (const el of document.querySelectorAll('[data-t]')) { if (el.id === 'fileName' && file) continue; el.textContent = t(el.dataset.t); }
+  for (const el of document.querySelectorAll('[data-h]')) el.innerHTML = t(el.dataset.h);   // our own fixed strings
+  $('byLink').href = CFG.instagram; $('byLink').textContent = t('by', { h: CFG.handle });
+  $('footer').textContent = t('footer', { h: CFG.handle });
+  $('dlBtn').textContent = `⬇ ${t('download')}`; $('shareBtn').textContent = `↗ ${t('share')}`;
+  for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === lang);
+  setPlayUI();
+  if (A) { showResults(); if (!running) draw(video.currentTime); status(A.kind === 'run' ? t('doneRun', { n: A.steps.length }) : t('doneGym', { n: A.reps.length })); }
+}
+$('lang').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lang = b.dataset.l; try { localStorage.setItem('fc_lang', lang); } catch (x) { } applyLang(); });
 
 /* ================= go ================= */
 $('goBtn').addEventListener('click', async () => {
-  if (!file) return; const btn = $('goBtn'); btn.disabled = true; $('results').hidden = true; A = null;
+  if (!file) return; const btn = $('goBtn'); btn.disabled = true; $('results').hidden = true;
+  if (running) { stopReq = true; while (running) await sleep(30); }
+  A = null; lastBlob = null; $('stage').classList.remove('ready'); $('rec').hidden = true; $('shareBtn').hidden = true;
   try {
     const hcm = ((+$('ft').value || 5) * 12 + (+$('inch').value || 0)) * 2.54;
-    status('Body tracker load ho raha hai (pehli baar ~20 MB)…', .02);
+    status(t('loading'), .02);
     await loadTracker(); await prepVideo();
     const T = mode === 'run' ? await trackRun(60) : await trackGym(15);
     if (location.hash === '#debug') window.__T = T;
-    status('Numbers nikal rahe hain…', .95);
+    status(t('numbers'), .95);
     A = mode === 'run' ? analyzeRun(T, hcm) : analyzeGym(T, hcm);
     if (location.hash === '#debug') window.__A = A;
     setCanvas(); layout();
-    try { await document.fonts.load('40px Anton'); await document.fonts.load('600 20px "Fira Sans"'); } catch (e) { }
-    await seek(A.t0); view.phase = mode === 'run' ? 'real' : 'idle'; draw(A.t0); $('empty').hidden = true; $('playRow').hidden = false;
-    showResults(); status(A.kind === 'run' ? `Ho gaya: ${A.steps.length} landings mili.` : `Ho gaya: ${A.reps.length} reps mile.`, 1);
+    try { await document.fonts.load('40px Anton'); await document.fonts.load(`600 20px ${FONT}`); await document.fonts.load('600 20px "Noto Sans Devanagari"'); } catch (e) { }
+    await resetView(); $('empty').hidden = true; $('stage').classList.add('ready'); setPlayUI();
+    showResults(); status(A.kind === 'run' ? t('doneRun', { n: A.steps.length }) : t('doneGym', { n: A.reps.length }), 1);
     $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } catch (e) { console.error(e); status(e.message || String(e)); }
+  } catch (e) { console.error(e); status(e instanceof UErr ? e.message : (e.message === 'tracker' ? t('eTracker') : (e.message || String(e)))); }
   finally { btn.disabled = false; }
 });
 video.addEventListener('seeked', () => { if (A && !running && !exporting) draw(video.currentTime); });
+applyLang();
 }
