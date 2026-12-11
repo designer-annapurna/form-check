@@ -82,20 +82,20 @@ button,select,input{font:inherit;color:inherit}
   <section class="card" id="setup">
     <p class="lbl">1. Kya check karna hai?</p>
     <div class="modes" id="modes">
-      <button class="mode" type="button" data-m="gym" aria-pressed="true"><b>GYM</b><span>Squat, push-up, curl…</span></button>
-      <button class="mode" type="button" data-m="run" aria-pressed="false"><b>RUNNING</b><span>Steps, landing, cadence</span></button>
+      <button class="mode" type="button" data-m="run" aria-pressed="true"><b>RUNNING</b><span>Steps, landing, cadence</span></button>
+      <button class="mode" type="button" data-m="gym" aria-pressed="false"><b>GYM</b><span>Squat, push-up, curl…</span></button>
     </div>
 
-    <div class="sec" id="exBox"><p class="lbl">Exercise</p><div class="chips" id="exChips"></div></div>
+    <div class="sec" id="exBox" hidden><p class="lbl">Exercise</p><div class="chips" id="exChips"></div></div>
 
     <div class="sec"><p class="lbl">2. Video chuno</p>
       <label class="drop"><input type="file" id="file" accept="video/*"><span class="ic">＋</span><span id="fileName">Video chuno ya yahan drop karo</span></label>
-      <ul class="how" id="howGym">
+      <ul class="how" id="howGym" hidden>
         <li><span><b>Side se</b> shoot karo, poori body frame me ho</span></li>
         <li><span>Phone <b>tripod ya kisi cheez par</b> rakho, haath me nahi</span></li>
         <li><span><b>3–10 reps</b>, video 1 minute se chhoti</span></li>
       </ul>
-      <ul class="how" id="howRun" hidden>
+      <ul class="how" id="howRun">
         <li><span><b>Side se</b>, phone hip ki height par, tripod par fixed</span></li>
         <li><span>Aap camera ke saamne se <b>daudte hue nikal jao</b>, 5–10 second</span></li>
         <li><span><b>60fps</b> best hai, 1080p kaafi hai. Shoes pehen kar daudo</span></li>

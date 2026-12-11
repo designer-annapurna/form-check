@@ -77,7 +77,7 @@ const RUN_GOOD = ['Landing par shin seedhi rahi.', 'Pair hips ke paas land hua.'
   'Cadence achhi hai.', 'Bounce kam hai, energy aage ja rahi hai.', 'Body ka aage jhukav sahi hai.', 'Haath relaxed aur 90° ke paas hain.'];
 
 /* ================= state + UI ================= */
-let mode = 'gym', exKey = 'hack', fmt = '45', file = null, A = null, Vision = null, landmarker = null, lmMode = null;
+let mode = 'run', exKey = 'hack', fmt = '45', file = null, A = null, Vision = null, landmarker = null, lmMode = null;
 const video = document.createElement('video');
 video.playsInline = true; video.muted = true; video.preload = 'auto';
 const cv = $('cv'), ctx = cv.getContext('2d');
